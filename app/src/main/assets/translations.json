@@ -1,0 +1,1294 @@
+{
+  "请输入歌曲名称": {
+    "en": "Enter a song name",
+    "fr": "Saisissez un titre"
+  },
+  "保存失败，请检查存储空间": {
+    "en": "Could not save. Check available storage.",
+    "fr": "Enregistrement impossible. Vérifiez l’espace disponible."
+  },
+  "请选择有效图片": {
+    "en": "Choose a valid image",
+    "fr": "Choisissez une image valide"
+  },
+  "无法读取图片": {
+    "en": "Could not read image",
+    "fr": "Impossible de lire l’image"
+  },
+  "网络已断开": {
+    "en": "Network disconnected",
+    "fr": "Réseau déconnecté"
+  },
+  "连接已过期，请使用手机上显示的完整地址。": {
+    "en": "Link expired. Use the full address shown on your phone.",
+    "fr": "Lien expiré. Utilisez l’adresse complète affichée sur votre téléphone."
+  },
+  "歌曲不存在，请刷新列表": {
+    "en": "Song not found. Refresh the list.",
+    "fr": "Morceau introuvable. Actualisez la liste."
+  },
+  "编辑内容或封面过大": {
+    "en": "Changes or artwork are too large",
+    "fr": "Les données ou la pochette sont trop volumineuses"
+  },
+  "无法保存：": {
+    "en": "Could not save: ",
+    "fr": "Enregistrement impossible : "
+  },
+  "保存失败，请检查手机存储空间后重试": {
+    "en": "Could not save. Check phone storage and try again.",
+    "fr": "Vérifiez le stockage du téléphone, puis réessayez."
+  },
+  "每个文件需小于 300 MB": {
+    "en": "Each file must be under 300 MB",
+    "fr": "Chaque fichier doit faire moins de 300 Mo"
+  },
+  "请选择支持的音乐格式": {
+    "en": "Choose a supported audio format",
+    "fr": "Choisissez un format audio compatible"
+  },
+  "手机存储空间不足": {
+    "en": "Not enough storage on phone",
+    "fr": "Espace insuffisant sur le téléphone"
+  },
+  "无法识别音频，请检查文件是否完整": {
+    "en": "Unrecognized audio. Check that the file is complete.",
+    "fr": "Audio non reconnu. Vérifiez que le fichier est complet."
+  },
+  "保存失败": {
+    "en": "Could not save",
+    "fr": "Échec de l’enregistrement"
+  },
+  "已存入 App 音乐文件夹": {
+    "en": "Saved to App Music",
+    "fr": "Enregistré dans Musique de l’app"
+  },
+  "歌曲不存在": {
+    "en": "Song not found",
+    "fr": "Morceau introuvable"
+  },
+  "名称不能为空，文字最多 200 字": {
+    "en": "A name is required. Maximum 200 characters.",
+    "fr": "Le titre est obligatoire. Maximum 200 caractères."
+  },
+  "封面图片最大 4 MB": {
+    "en": "Artwork must be under 4 MB",
+    "fr": "La pochette ne doit pas dépasser 4 Mo"
+  },
+  "无法读取封面图片，请选择 JPG、PNG 或 WebP": {
+    "en": "Cannot read artwork. Choose JPG, PNG or WebP.",
+    "fr": "Pochette illisible. Choisissez JPG, PNG ou WebP."
+  },
+  "封面保存失败": {
+    "en": "Could not save artwork",
+    "fr": "Impossible d’enregistrer la pochette"
+  },
+  "未命名歌曲": {
+    "en": "Untitled song",
+    "fr": "Morceau sans titre"
+  },
+  "未知歌手": {
+    "en": "Unknown artist",
+    "fr": "Artiste inconnu"
+  },
+  "未知专辑": {
+    "en": "Unknown album",
+    "fr": "Album inconnu"
+  },
+  "不是有效的音频文件": {
+    "en": "Not a valid audio file",
+    "fr": "Fichier audio non valide"
+  },
+  "App 音乐": {
+    "en": "App Music",
+    "fr": "Musique de l’app"
+  },
+  "手机音乐": {
+    "en": "Phone music",
+    "fr": "Musique du téléphone"
+  },
+  "跑步音乐": {
+    "en": "Running",
+    "fr": "Course à pied"
+  },
+  "工作专注": {
+    "en": "Focus",
+    "fr": "Concentration"
+  },
+  "放松睡眠": {
+    "en": "Sleep",
+    "fr": "Sommeil"
+  },
+  "旅行": {
+    "en": "Travel",
+    "fr": "Voyage"
+  },
+  "紫色炫影": {
+    "en": "Violet glow",
+    "fr": "Éclat violet"
+  },
+  "深蓝湖光": {
+    "en": "Deep blue",
+    "fr": "Bleu profond"
+  },
+  "青绿渐变": {
+    "en": "Teal gradient",
+    "fr": "Dégradé turquoise"
+  },
+  "玫瑰粉": {
+    "en": "Rose pink",
+    "fr": "Rose"
+  },
+  "日落橙": {
+    "en": "Sunset orange",
+    "fr": "Orange crépuscule"
+  },
+  "极夜黑": {
+    "en": "Midnight black",
+    "fr": "Noir de minuit"
+  },
+  "首页": {
+    "en": "Home",
+    "fr": "Accueil"
+  },
+  "歌曲": {
+    "en": "Songs",
+    "fr": "Titres"
+  },
+  "我的音乐 · 随机推荐": {
+    "en": "My music · Discover",
+    "fr": "Ma musique · Découverte"
+  },
+  "   ·   ▶ 播放": {
+    "en": "   ·   ▶ Play",
+    "fr": "   ·   ▶ Écouter"
+  },
+  "我的音乐，播放：": {
+    "en": "My music, play: ",
+    "fr": "Ma musique, écouter : "
+  },
+  "选择歌曲，开始聆听": {
+    "en": "Choose a song to start listening",
+    "fr": "Choisissez un morceau à écouter"
+  },
+  "正在播放": {
+    "en": "Now playing",
+    "fr": "En lecture"
+  },
+  "暂无歌词 · 点击导入 LRC 或 TXT": {
+    "en": "No lyrics · Tap to import LRC or TXT",
+    "fr": "Aucune parole · Touchez pour importer un fichier LRC ou TXT"
+  },
+  "欢迎": {
+    "en": "Welcome",
+    "fr": "Bienvenue"
+  },
+  "搜索": {
+    "en": "Search",
+    "fr": "Recherche"
+  },
+  "音乐库": {
+    "en": "Library",
+    "fr": "Bibliothèque"
+  },
+  "播放列表": {
+    "en": "Playlists",
+    "fr": "Playlists"
+  },
+  "上传音乐（Web）": {
+    "en": "Web upload",
+    "fr": "Transfert web"
+  },
+  "设置": {
+    "en": "Settings",
+    "fr": "Réglages"
+  },
+  "打开菜单": {
+    "en": "Open menu",
+    "fr": "Ouvrir le menu"
+  },
+  "返回": {
+    "en": "Back",
+    "fr": "Retour"
+  },
+  "歌曲列表": {
+    "en": "Songs",
+    "fr": "Titres"
+  },
+  "歌单详情": {
+    "en": "Playlist",
+    "fr": "Playlist"
+  },
+  "新建播放列表": {
+    "en": "New playlist",
+    "fr": "Nouvelle playlist"
+  },
+  "歌单菜单": {
+    "en": "Playlist menu",
+    "fr": "Menu de la playlist"
+  },
+  "歌曲菜单": {
+    "en": "Song menu",
+    "fr": "Menu du morceau"
+  },
+  "搜索音乐": {
+    "en": "Search music",
+    "fr": "Rechercher de la musique"
+  },
+  "我喜欢": {
+    "en": "Favorites",
+    "fr": "Favoris"
+  },
+  "还没有收藏，点击歌曲旁的爱心收藏。": {
+    "en": "No favorites yet. Tap a song’s heart to add it.",
+    "fr": "Aucun favori. Touchez le cœur d’un morceau pour l’ajouter."
+  },
+  "最近播放": {
+    "en": "Recently played",
+    "fr": "Écoutes récentes"
+  },
+  "播放过的歌曲会出现在这里。": {
+    "en": "Songs you play will appear here.",
+    "fr": "Les morceaux écoutés apparaîtront ici."
+  },
+  "均衡器": {
+    "en": "Equalizer",
+    "fr": "Égaliseur"
+  },
+  "播放设置": {
+    "en": "Playback settings",
+    "fr": "Réglages de lecture"
+  },
+  "主题": {
+    "en": "Theme",
+    "fr": "Thème"
+  },
+  "你的专属音乐播放器": {
+    "en": "Your personal music player",
+    "fr": "Votre lecteur de musique personnel"
+  },
+  "开始使用 →": {
+    "en": "Get started →",
+    "fr": "Commencer →"
+  },
+  "已有数据恢复": {
+    "en": "Restore a backup",
+    "fr": "Restaurer une sauvegarde"
+  },
+  "我的音乐": {
+    "en": "My music",
+    "fr": "Ma musique"
+  },
+  "播放本地音乐": {
+    "en": "Play music on your phone",
+    "fr": "Écoutez la musique de votre téléphone"
+  },
+  "上传音乐\n(Web)": {
+    "en": "Upload music\n(Web)",
+    "fr": "Transférer\n(Web)"
+  },
+  "最近添加": {
+    "en": "Recently added",
+    "fr": "Ajouts récents"
+  },
+  "导入音乐": {
+    "en": "Import music",
+    "fr": "Importer de la musique"
+  },
+  "把喜欢的音乐装进手机": {
+    "en": "Bring your music with you",
+    "fr": "Emportez votre musique"
+  },
+  "从手机导入，或通过浏览器上传。\n音乐将保存在 App 音乐文件夹。": {
+    "en": "Import from your phone or upload in a browser.\nMusic is saved in App Music.",
+    "fr": "Importez depuis le téléphone ou un navigateur.\nLa musique est enregistrée dans Musique de l’app."
+  },
+  "＋ 导入音乐": {
+    "en": "＋ Import music",
+    "fr": "＋ Importer de la musique"
+  },
+  "⇧ 网页上传": {
+    "en": "⇧ Web upload",
+    "fr": "⇧ Transfert web"
+  },
+  "未获扫描权限，仍可导入或通过网页上传音乐": {
+    "en": "Scanning permission not granted. You can still import or upload music.",
+    "fr": "Autorisation de recherche refusée. Vous pouvez toujours importer ou transférer de la musique."
+  },
+  "歌手": {
+    "en": "Artists",
+    "fr": "Artistes"
+  },
+  "专辑": {
+    "en": "Albums",
+    "fr": "Albums"
+  },
+  "文件夹": {
+    "en": "Folders",
+    "fr": "Dossiers"
+  },
+  " 首歌曲": {
+    "en": " songs",
+    "fr": " morceaux"
+  },
+  "扫描手机": {
+    "en": "Scan phone",
+    "fr": "Analyser le téléphone"
+  },
+  "App 音乐文件夹还没有歌曲，可导入音乐或从其他文件夹复制。": {
+    "en": "App Music is empty. Import music or copy it from another folder.",
+    "fr": "Musique de l’app est vide. Importez de la musique ou copiez-la depuis un autre dossier."
+  },
+  " 首": {
+    "en": " songs",
+    "fr": " morceaux"
+  },
+  "▶ 播放全部 · ": {
+    "en": "▶ Play all · ",
+    "fr": "▶ Tout lire · "
+  },
+  "更多：": {
+    "en": "More: ",
+    "fr": "Plus : "
+  },
+  "播放器正在准备，请稍后重试": {
+    "en": "Player is getting ready. Try again shortly.",
+    "fr": "Le lecteur se prépare. Réessayez dans un instant."
+  },
+  "取消喜欢": {
+    "en": "Remove from favorites",
+    "fr": "Retirer des favoris"
+  },
+  "添加到播放列表": {
+    "en": "Add to playlist",
+    "fr": "Ajouter à une playlist"
+  },
+  "加入播放队列": {
+    "en": "Add to queue",
+    "fr": "Ajouter à la file d’attente"
+  },
+  "歌曲信息": {
+    "en": "Song information",
+    "fr": "Informations du morceau"
+  },
+  "从此歌单移除": {
+    "en": "Remove from playlist",
+    "fr": "Retirer de la playlist"
+  },
+  "删除音乐文件": {
+    "en": "Delete music file",
+    "fr": "Supprimer le fichier audio"
+  },
+  "已加入播放队列": {
+    "en": "Added to queue",
+    "fr": "Ajouté à la file d’attente"
+  },
+  "删除“": {
+    "en": "Delete “",
+    "fr": "Supprimer « "
+  },
+  "将永久删除 App 音乐文件夹中的此歌曲，并从播放列表、收藏及最近播放中移除。其他文件夹中的原文件不受影响。": {
+    "en": "Permanently delete this song from App Music and remove it from playlists, favorites and recent history. Originals in other folders are kept.",
+    "fr": "Supprimer définitivement ce morceau de Musique de l’app, des playlists, des favoris et de l’historique. Les originaux des autres dossiers sont conservés."
+  },
+  "取消": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "删除": {
+    "en": "Delete",
+    "fr": "Supprimer"
+  },
+  "删除失败：": {
+    "en": "Could not delete: ",
+    "fr": "Suppression impossible : "
+  },
+  "已删除音乐文件": {
+    "en": "Music file deleted",
+    "fr": "Fichier audio supprimé"
+  },
+  "播放或暂停": {
+    "en": "Play or pause",
+    "fr": "Lire ou mettre en pause"
+  },
+  "下一首": {
+    "en": "Next",
+    "fr": "Suivant"
+  },
+  "管理 ": {
+    "en": "Manage ",
+    "fr": "Gérer "
+  },
+  "播放列表名称": {
+    "en": "Playlist name",
+    "fr": "Nom de la playlist"
+  },
+  "重命名播放列表": {
+    "en": "Rename playlist",
+    "fr": "Renommer la playlist"
+  },
+  "保存": {
+    "en": "Save",
+    "fr": "Enregistrer"
+  },
+  "请输入 1–30 个字符": {
+    "en": "Enter 1–30 characters",
+    "fr": "Saisissez de 1 à 30 caractères"
+  },
+  "名称已存在": {
+    "en": "Name already exists",
+    "fr": "Ce nom existe déjà"
+  },
+  "添加歌曲": {
+    "en": "Add songs",
+    "fr": "Ajouter des morceaux"
+  },
+  "重命名": {
+    "en": "Rename",
+    "fr": "Renommer"
+  },
+  "删除播放列表": {
+    "en": "Delete playlist",
+    "fr": "Supprimer la playlist"
+  },
+  "只删除播放列表，音乐文件会保留。": {
+    "en": "Only the playlist is deleted. Music files are kept.",
+    "fr": "Seule la playlist sera supprimée. Les fichiers audio sont conservés."
+  },
+  "正在复制…": {
+    "en": "Copying…",
+    "fr": "Copie en cours…"
+  },
+  "复制到 App 音乐文件夹": {
+    "en": "Copy to App Music",
+    "fr": "Copier dans Musique de l’app"
+  },
+  "这个文件夹还没有音乐。": {
+    "en": "This folder has no music yet.",
+    "fr": "Ce dossier ne contient pas encore de musique."
+  },
+  "正在复制，请稍候": {
+    "en": "Copying, please wait",
+    "fr": "Copie en cours, veuillez patienter"
+  },
+  "复制音乐（已存在会跳过）": {
+    "en": "Copy music (skip duplicates)",
+    "fr": "Copier la musique (ignorer les doublons)"
+  },
+  "复制": {
+    "en": "Copy",
+    "fr": "Copier"
+  },
+  "已复制 ": {
+    "en": "Copied ",
+    "fr": "Copié : "
+  },
+  " 首，跳过 ": {
+    "en": " songs; skipped ",
+    "fr": " morceaux ; ignoré : "
+  },
+  "，失败 ": {
+    "en": "; failed ",
+    "fr": " ; échec : "
+  },
+  " 首（请检查权限或存储空间）": {
+    "en": " songs (check permissions or storage)",
+    "fr": " morceaux (vérifiez les autorisations ou le stockage)"
+  },
+  "请先将音乐复制或导入 App 音乐文件夹": {
+    "en": "First copy or import music into App Music",
+    "fr": "Copiez ou importez d’abord la musique dans Musique de l’app"
+  },
+  "添加歌曲 · App 音乐": {
+    "en": "Add songs · App Music",
+    "fr": "Ajouter des morceaux · Musique de l’app"
+  },
+  "请先在音乐库的文件夹中复制到 App 音乐文件夹": {
+    "en": "First copy the song to App Music from Library → Folders",
+    "fr": "Copiez d’abord le morceau dans Musique de l’app depuis Bibliothèque → Dossiers"
+  },
+  "已添加到“": {
+    "en": "Added to “",
+    "fr": "Ajouté à « "
+  },
+  "新建": {
+    "en": "Create",
+    "fr": "Créer"
+  },
+  "＋ 添加歌曲": {
+    "en": "＋ Add songs",
+    "fr": "＋ Ajouter des morceaux"
+  },
+  "这个播放列表还没有歌曲。": {
+    "en": "This playlist has no songs yet.",
+    "fr": "Cette playlist ne contient pas encore de morceaux."
+  },
+  "还没有正在播放的歌曲": {
+    "en": "Nothing playing yet",
+    "fr": "Aucune lecture en cours"
+  },
+  "从音乐库选择歌曲，开始聆听。": {
+    "en": "Choose a song from your library to start listening.",
+    "fr": "Choisissez un morceau dans votre bibliothèque."
+  },
+  "♫ 前往音乐库": {
+    "en": "♫ Open library",
+    "fr": "♫ Ouvrir la bibliothèque"
+  },
+  "喜欢": {
+    "en": "Favorite",
+    "fr": "Favori"
+  },
+  "更多": {
+    "en": "More",
+    "fr": "Plus"
+  },
+  "启用节奏波形": {
+    "en": "Enable audio waveform",
+    "fr": "Activer la forme d’onde"
+  },
+  "Android 需要录音权限才能读取当前歌曲的播放波形。本功能只分析 App 正在播放的音乐，不使用麦克风，也不保存或上传音频。拒绝授权仍可正常播放音乐。": {
+    "en": "Android requires audio recording permission to read the waveform. Only music playing in this app is analyzed. The microphone is not used, and audio is never saved or uploaded. Playback works without this permission.",
+    "fr": "Android exige l’autorisation d’enregistrement audio pour lire la forme d’onde. Seule la musique lue dans cette app est analysée. Le microphone n’est pas utilisé et aucun audio n’est enregistré ni envoyé. La lecture fonctionne sans cette autorisation."
+  },
+  "暂不开启": {
+    "en": "Not now",
+    "fr": "Pas maintenant"
+  },
+  "继续": {
+    "en": "Continue",
+    "fr": "Continuer"
+  },
+  "播放进度": {
+    "en": "Playback progress",
+    "fr": "Progression de lecture"
+  },
+  "播放模式": {
+    "en": "Playback mode",
+    "fr": "Mode de lecture"
+  },
+  "随机播放": {
+    "en": "Shuffle",
+    "fr": "Aléatoire"
+  },
+  "上一首": {
+    "en": "Previous",
+    "fr": "Précédent"
+  },
+  "单曲循环": {
+    "en": "Repeat one",
+    "fr": "Répéter le titre"
+  },
+  "列表循环": {
+    "en": "Repeat all",
+    "fr": "Tout répéter"
+  },
+  "播放队列": {
+    "en": "Play queue",
+    "fr": "File d’attente"
+  },
+  "歌词": {
+    "en": "Lyrics",
+    "fr": "Paroles"
+  },
+  "词": {
+    "en": "LRC",
+    "fr": "LRC"
+  },
+  "音频输出": {
+    "en": "Audio output",
+    "fr": "Sortie audio"
+  },
+  "播放队列为空": {
+    "en": "Queue is empty",
+    "fr": "La file d’attente est vide"
+  },
+  "播放队列 · ": {
+    "en": "Queue · ",
+    "fr": "File d’attente · "
+  },
+  "关闭": {
+    "en": "Close",
+    "fr": "Fermer"
+  },
+  "顺序播放": {
+    "en": "In order",
+    "fr": "Dans l’ordre"
+  },
+  "搜索歌曲、歌手或专辑": {
+    "en": "Search songs, artists or albums",
+    "fr": "Rechercher titres, artistes ou albums"
+  },
+  "热门搜索": {
+    "en": "Discover",
+    "fr": "Découvrir"
+  },
+  "导入音乐后，显示你的本地音乐推荐": {
+    "en": "Import music to see recommendations",
+    "fr": "Importez de la musique pour voir des suggestions"
+  },
+  "搜索历史": {
+    "en": "Search history",
+    "fr": "Historique de recherche"
+  },
+  "清空搜索历史": {
+    "en": "Clear search history",
+    "fr": "Effacer l’historique de recherche"
+  },
+  "删除搜索 ": {
+    "en": "Remove search: ",
+    "fr": "Supprimer la recherche : "
+  },
+  "没有找到，试试其他关键词。": {
+    "en": "No results. Try another search.",
+    "fr": "Aucun résultat. Essayez d’autres mots-clés."
+  },
+  "通过浏览器上传音乐到手机": {
+    "en": "Upload music to your phone in a browser",
+    "fr": "Transférez de la musique vers votre téléphone via un navigateur"
+  },
+  "❶  在电脑浏览器中打开以下地址": {
+    "en": "❶  Open this address in your computer’s browser",
+    "fr": "❶  Ouvrez cette adresse dans le navigateur de votre ordinateur"
+  },
+  "开启网页上传": {
+    "en": "Start web upload",
+    "fr": "Activer le transfert web"
+  },
+  "复制地址": {
+    "en": "Copy address",
+    "fr": "Copier l’adresse"
+  },
+  "音乐上传": {
+    "en": "Music upload",
+    "fr": "Transfert de musique"
+  },
+  "已复制上传地址": {
+    "en": "Upload address copied",
+    "fr": "Adresse de transfert copiée"
+  },
+  "备用 IP 地址": {
+    "en": "Alternative IP address",
+    "fr": "Adresse IP alternative"
+  },
+  "❷  选择音乐文件并上传": {
+    "en": "❷  Choose music files and upload",
+    "fr": "❷  Choisissez les fichiers et transférez-les"
+  },
+  "❸  上传完成后即可在本机播放": {
+    "en": "❸  Play on your phone when the upload finishes",
+    "fr": "❸  Écoutez sur votre téléphone une fois le transfert terminé"
+  },
+  "手机与电脑连接同一 Wi-Fi，保持 App 在前台。\n保存位置：App 音乐文件夹。\n仅在可信网络使用，连接码每次开启随机生成。": {
+    "en": "Connect both devices to the same Wi-Fi and keep this app open.\nSaved to App Music.\nUse trusted networks only. A new connection code is generated each session.",
+    "fr": "Connectez les appareils au même Wi-Fi et gardez cette app ouverte.\nEnregistrement dans Musique de l’app.\nUtilisez un réseau de confiance. Un nouveau code est généré à chaque session."
+  },
+  "停止接收": {
+    "en": "Stop receiving",
+    "fr": "Arrêter la réception"
+  },
+  "请先连接 Wi-Fi": {
+    "en": "Connect to Wi-Fi first",
+    "fr": "Connectez-vous d’abord au Wi-Fi"
+  },
+  "音乐已保存到 App 音乐文件夹": {
+    "en": "Music saved to App Music",
+    "fr": "Musique enregistrée dans Musique de l’app"
+  },
+  "网页已更新歌曲信息": {
+    "en": "Song information updated from the web",
+    "fr": "Informations mises à jour depuis le web"
+  },
+  "无法开启接收，请检查端口或稍后重试": {
+    "en": "Could not start receiving. Check the port or try again later.",
+    "fr": "Impossible d’activer la réception. Vérifiez le port ou réessayez plus tard."
+  },
+  "淡入淡出": {
+    "en": "Fade in/out",
+    "fr": "Fondu d’entrée et de sortie"
+  },
+  "淡入淡出时长": {
+    "en": "Fade duration",
+    "fr": "Durée du fondu"
+  },
+  " 秒": {
+    "en": " seconds",
+    "fr": " secondes"
+  },
+  "1 秒": {
+    "en": "1 second",
+    "fr": "1 seconde"
+  },
+  "3 秒": {
+    "en": "3 seconds",
+    "fr": "3 secondes"
+  },
+  "5 秒": {
+    "en": "5 seconds",
+    "fr": "5 secondes"
+  },
+  "后台播放": {
+    "en": "Background playback",
+    "fr": "Lecture en arrière-plan"
+  },
+  "锁屏控制": {
+    "en": "Lock screen controls",
+    "fr": "Commandes sur l’écran verrouillé"
+  },
+  "音效增强": {
+    "en": "Audio enhancement",
+    "fr": "Amélioration audio"
+  },
+  "请先播放歌曲；部分设备不支持音效增强": {
+    "en": "Play a song first. Some devices do not support audio enhancement.",
+    "fr": "Lancez un morceau. Certains appareils ne prennent pas en charge l’amélioration audio."
+  },
+  "歌词显示": {
+    "en": "Show lyrics",
+    "fr": "Afficher les paroles"
+  },
+  "默认": {
+    "en": "Default",
+    "fr": "Par défaut"
+  },
+  "定时停止": {
+    "en": "Sleep timer",
+    "fr": "Minuterie d’arrêt"
+  },
+  "流行": {
+    "en": "Pop",
+    "fr": "Pop"
+  },
+  "摇滚": {
+    "en": "Rock",
+    "fr": "Rock"
+  },
+  "古典": {
+    "en": "Classical",
+    "fr": "Classique"
+  },
+  "爵士": {
+    "en": "Jazz",
+    "fr": "Jazz"
+  },
+  "人声": {
+    "en": "Vocals",
+    "fr": "Voix"
+  },
+  "播放歌曲后可调节设备支持的频段。\n预设已保存；若设备不提供均衡器，将显示此提示。": {
+    "en": "Play a song to adjust available frequency bands.\nPreset saved. This message also appears if your device has no equalizer.",
+    "fr": "Lancez un morceau pour régler les bandes disponibles.\nPréréglage enregistré. Ce message s’affiche aussi si l’appareil ne propose pas d’égaliseur."
+  },
+  "选择歌曲": {
+    "en": "Choose a song",
+    "fr": "Choisir un morceau"
+  },
+  "当前设备 · ": {
+    "en": "This device · ",
+    "fr": "Cet appareil · "
+  },
+  " 段均衡器": {
+    "en": "-band equalizer",
+    "fr": " bandes d’égalisation"
+  },
+  "均衡器 ": {
+    "en": "Equalizer ",
+    "fr": "Égaliseur "
+  },
+  "增益单位 dB · 频段数量由设备音频引擎决定": {
+    "en": "Gain in dB · Available bands depend on your device",
+    "fr": "Gain en dB · Le nombre de bandes dépend de votre appareil"
+  },
+  "未开启": {
+    "en": "Off",
+    "fr": "Désactivée"
+  },
+  "剩余 ": {
+    "en": "Remaining: ",
+    "fr": "Temps restant : "
+  },
+  " 分钟": {
+    "en": " minutes",
+    "fr": " minutes"
+  },
+  "15 分钟": {
+    "en": "15 minutes",
+    "fr": "15 minutes"
+  },
+  "30 分钟": {
+    "en": "30 minutes",
+    "fr": "30 minutes"
+  },
+  "45 分钟": {
+    "en": "45 minutes",
+    "fr": "45 minutes"
+  },
+  "60 分钟": {
+    "en": "60 minutes",
+    "fr": "60 minutes"
+  },
+  "自定义分钟": {
+    "en": "Custom duration",
+    "fr": "Durée personnalisée"
+  },
+  "关闭定时": {
+    "en": "Turn off timer",
+    "fr": "Désactiver la minuterie"
+  },
+  "1–180 分钟": {
+    "en": "1–180 minutes",
+    "fr": "1 à 180 minutes"
+  },
+  "自定义定时": {
+    "en": "Custom timer",
+    "fr": "Minuterie personnalisée"
+  },
+  "开始": {
+    "en": "Start",
+    "fr": "Démarrer"
+  },
+  "请输入 1–180": {
+    "en": "Enter a number from 1 to 180",
+    "fr": "Saisissez un nombre de 1 à 180"
+  },
+  "请先选择一首歌曲": {
+    "en": "Choose a song first",
+    "fr": "Choisissez d’abord un morceau"
+  },
+  "系统默认": {
+    "en": "System default",
+    "fr": "Sortie du système"
+  },
+  "已请求切换输出，实际路由由系统决定": {
+    "en": "Output change requested. Routing is managed by the system.",
+    "fr": "Changement demandé. Le routage est géré par le système."
+  },
+  "当前设备暂不支持切换此输出": {
+    "en": "This device cannot switch to that output",
+    "fr": "Cet appareil ne peut pas utiliser cette sortie"
+  },
+  "上传地址": {
+    "en": "Upload address",
+    "fr": "Adresse de transfert"
+  },
+  "点击开启网页上传": {
+    "en": "Tap to start web upload",
+    "fr": "Touchez pour activer le transfert web"
+  },
+  "播放模式、音效与歌词": {
+    "en": "Playback mode, audio effects and lyrics",
+    "fr": "Mode de lecture, effets audio et paroles"
+  },
+  "备份与恢复": {
+    "en": "Backup and restore",
+    "fr": "Sauvegarde et restauration"
+  },
+  "备份 App 音乐、歌单、收藏和设置": {
+    "en": "Back up App Music, playlists, favorites and settings",
+    "fr": "Sauvegarder la musique, les playlists, les favoris et les réglages"
+  },
+  "导出备份 ZIP": {
+    "en": "Export ZIP backup",
+    "fr": "Exporter une sauvegarde ZIP"
+  },
+  "从备份恢复": {
+    "en": "Restore from backup",
+    "fr": "Restaurer une sauvegarde"
+  },
+  "关于": {
+    "en": "About",
+    "fr": "À propos"
+  },
+  "你的专属音乐播放器\nAndroid 16 / API 36\n\nApp 音乐文件夹：\n": {
+    "en": "Your personal music player\nAndroid 16 / API 36\n\nApp Music folder:\n",
+    "fr": "Votre lecteur de musique personnel\nAndroid 16 / API 36\n\nDossier Musique de l’app :\n"
+  },
+  "\n\n卸载应用会删除专用文件夹，请先导出备份。网页上传无需云端。\n\n歌词可导入 LRC/TXT，专辑封面支持自选图片或音频内嵌图片。": {
+    "en": "\n\nUninstalling deletes the app’s music folder. Export a backup first. Web uploads do not use the cloud.\n\nImport lyrics in LRC/TXT format and use custom or embedded artwork.",
+    "fr": "\n\nLa désinstallation supprime le dossier de musique de l’app. Exportez d’abord une sauvegarde. Le transfert web n’utilise pas le cloud.\n\nImportez des paroles LRC/TXT et utilisez des pochettes personnalisées ou intégrées."
+  },
+  "知道了": {
+    "en": "OK",
+    "fr": "Compris"
+  },
+  "导入 LRC / TXT 歌词": {
+    "en": "Import LRC / TXT lyrics",
+    "fr": "Importer des paroles LRC / TXT"
+  },
+  "清除这首歌的歌词": {
+    "en": "Clear lyrics for this song",
+    "fr": "Effacer les paroles de ce morceau"
+  },
+  "文件过大": {
+    "en": "File is too large",
+    "fr": "Fichier trop volumineux"
+  },
+  "正在导出备份，请保持 App 打开": {
+    "en": "Exporting backup. Keep the app open.",
+    "fr": "Exportation en cours. Gardez l’app ouverte."
+  },
+  "正在检查并恢复备份": {
+    "en": "Checking and restoring backup",
+    "fr": "Vérification et restauration en cours"
+  },
+  "备份已导出": {
+    "en": "Backup exported",
+    "fr": "Sauvegarde exportée"
+  },
+  "备份已恢复": {
+    "en": "Backup restored",
+    "fr": "Sauvegarde restaurée"
+  },
+  "备份失败：": {
+    "en": "Backup failed: ",
+    "fr": "Échec de la sauvegarde : "
+  },
+  "恢复失败：": {
+    "en": "Restore failed: ",
+    "fr": "Échec de la restauration : "
+  },
+  "请检查文件和存储空间": {
+    "en": "Check the file and available storage",
+    "fr": "Vérifiez le fichier et l’espace disponible"
+  },
+  "歌曲信息已保存": {
+    "en": "Song information saved",
+    "fr": "Informations du morceau enregistrées"
+  },
+  "歌词已导入": {
+    "en": "Lyrics imported",
+    "fr": "Paroles importées"
+  },
+  "无法读取歌词，请选择 UTF-8 LRC/TXT，最大 1 MB": {
+    "en": "Cannot read lyrics. Choose UTF-8 LRC/TXT, up to 1 MB.",
+    "fr": "Paroles illisibles. Choisissez un fichier UTF-8 LRC/TXT de 1 Mo maximum."
+  },
+  "正在导入音乐…": {
+    "en": "Importing music…",
+    "fr": "Importation de musique…"
+  },
+  "已导入 ": {
+    "en": "Imported ",
+    "fr": "Importé : "
+  },
+  "；部分文件无效或超过 300 MB": {
+    "en": "; some files are invalid or exceed 300 MB",
+    "fr": " ; certains fichiers sont invalides ou dépassent 300 Mo"
+  },
+  "，保存在 App 音乐文件夹": {
+    "en": ", saved to App Music",
+    "fr": ", enregistré dans Musique de l’app"
+  },
+  "无法读取音乐": {
+    "en": "Cannot read music",
+    "fr": "Impossible de lire la musique"
+  },
+  "存储空间不足": {
+    "en": "Not enough storage",
+    "fr": "Espace de stockage insuffisant"
+  },
+  "无法保存音乐": {
+    "en": "Cannot save music",
+    "fr": "Impossible d’enregistrer la musique"
+  },
+  "授权后，波形将跟随音乐节奏": {
+    "en": "Grant permission to see the audio waveform",
+    "fr": "Autorisez l’accès pour afficher la forme d’onde"
+  },
+  "此设备暂不支持节奏波形，音乐仍可正常播放": {
+    "en": "Waveform is not supported on this device. Music still plays normally.",
+    "fr": "La forme d’onde n’est pas prise en charge sur cet appareil. La lecture reste disponible."
+  },
+  "节奏波形暂不可用，暂停后重试": {
+    "en": "Waveform unavailable. Pause and try again.",
+    "fr": "Forme d’onde indisponible. Mettez en pause, puis réessayez."
+  },
+  "正在启用 xyumusic.local…": {
+    "en": "Enabling xyumusic.local…",
+    "fr": "Activation de xyumusic.local…"
+  },
+  "请连接 Wi-Fi 后重新开启上传": {
+    "en": "Connect to Wi-Fi and restart upload",
+    "fr": "Connectez-vous au Wi-Fi et relancez le transfert"
+  },
+  "当前网络无法启用单词地址，请使用备用 IP 地址": {
+    "en": "Hostname unavailable on this network. Use the alternative IP address.",
+    "fr": "Nom d’hôte indisponible sur ce réseau. Utilisez l’adresse IP alternative."
+  },
+  "单词地址已就绪；请在同一 Wi-Fi 下打开": {
+    "en": "Address ready. Open it on the same Wi-Fi network.",
+    "fr": "Adresse prête. Ouvrez-la sur le même réseau Wi-Fi."
+  },
+  "音乐播放": {
+    "en": "Music playback",
+    "fr": "Lecture de musique"
+  },
+  "无法播放此文件，请检查音频是否完整": {
+    "en": "Cannot play this file. Check that the audio is complete.",
+    "fr": "Impossible de lire ce fichier. Vérifiez que l’audio est complet."
+  },
+  "自定义": {
+    "en": "Custom",
+    "fr": "Personnalisé"
+  },
+  "关闭单曲循环": {
+    "en": "Turn off repeat one",
+    "fr": "Désactiver la répétition du titre"
+  },
+  "开启单曲循环": {
+    "en": "Turn on repeat one",
+    "fr": "Activer la répétition du titre"
+  },
+  "暂停": {
+    "en": "Pause",
+    "fr": "Pause"
+  },
+  "播放": {
+    "en": "Play",
+    "fr": "Lire"
+  },
+  "编辑歌曲信息": {
+    "en": "Edit song information",
+    "fr": "Modifier le morceau"
+  },
+  "歌曲封面预览": {
+    "en": "Artwork preview",
+    "fr": "Aperçu de la pochette"
+  },
+  "选择封面图片": {
+    "en": "Choose artwork",
+    "fr": "Choisir une pochette"
+  },
+  "恢复原始封面": {
+    "en": "Restore original artwork",
+    "fr": "Rétablir la pochette d’origine"
+  },
+  "歌曲名称": {
+    "en": "Song name",
+    "fr": "Titre du morceau"
+  },
+  "时长：": {
+    "en": "Duration: ",
+    "fr": "Durée : "
+  },
+  "  ·  文件夹：": {
+    "en": "  ·  Folder: ",
+    "fr": "  ·  Dossier : "
+  },
+  "修改保存在 App 中，不改动原音频文件。": {
+    "en": "Changes are saved in the app. Original audio files stay unchanged.",
+    "fr": "Les modifications sont enregistrées dans l’app. Les fichiers audio d’origine restent inchangés."
+  },
+  "保存修改": {
+    "en": "Save changes",
+    "fr": "Enregistrer"
+  },
+  "正在处理封面…": {
+    "en": "Processing artwork…",
+    "fr": "Traitement de la pochette…"
+  },
+  "图片保存失败": {
+    "en": "Could not save image",
+    "fr": "Impossible d’enregistrer l’image"
+  },
+  "封面已选好，点击保存后生效": {
+    "en": "Artwork selected. Save to apply.",
+    "fr": "Pochette sélectionnée. Enregistrez pour appliquer."
+  },
+  "无法读取图片，请重新选择": {
+    "en": "Cannot read image. Choose another one.",
+    "fr": "Image illisible. Choisissez-en une autre."
+  },
+  "保存失败，请重试": {
+    "en": "Could not save. Try again.",
+    "fr": "Enregistrement impossible. Réessayez."
+  },
+  "备份文件过多": {
+    "en": "Too many files in backup",
+    "fr": "Trop de fichiers dans la sauvegarde"
+  },
+  "备份包含无效路径": {
+    "en": "Backup contains an invalid path",
+    "fr": "La sauvegarde contient un chemin invalide"
+  },
+  "封面名称无效": {
+    "en": "Invalid artwork filename",
+    "fr": "Nom de pochette invalide"
+  },
+  "路径无效": {
+    "en": "Invalid path",
+    "fr": "Chemin invalide"
+  },
+  "备份文件超过大小限制": {
+    "en": "Backup exceeds the size limit",
+    "fr": "La sauvegarde dépasse la taille maximale"
+  },
+  "封面图片无效": {
+    "en": "Invalid artwork image",
+    "fr": "Pochette invalide"
+  },
+  "不是 XYU Music 备份": {
+    "en": "Not an XYU Music backup",
+    "fr": "Ce n’est pas une sauvegarde XYU Music"
+  },
+  "恢复失败，请检查存储空间": {
+    "en": "Restore failed. Check storage space.",
+    "fr": "Restauration impossible. Vérifiez l’espace disponible."
+  },
+  "只能删除 App 音乐文件夹中的音乐": {
+    "en": "Only music in App Music can be deleted",
+    "fr": "Seuls les fichiers de Musique de l’app peuvent être supprimés"
+  },
+  "无法删除文件，请重试": {
+    "en": "Could not delete file. Try again.",
+    "fr": "Suppression du fichier impossible. Réessayez."
+  },
+  "语言": {
+    "en": "Language",
+    "fr": "Langue"
+  },
+  "JPG / PNG / WebP，最大 4 MB": {
+    "en": "JPG / PNG / WebP, up to 4 MB",
+    "fr": "JPG / PNG / WebP, jusqu’à 4 Mo"
+  },
+  "MP3 / FLAC / WAV / M4A / AAC / OGG / OPUS · 每首最大 300 MB": {
+    "en": "MP3 / FLAC / WAV / M4A / AAC / OGG / OPUS · Up to 300 MB per song",
+    "fr": "MP3 / FLAC / WAV / M4A / AAC / OGG / OPUS · 300 Mo par morceau maximum"
+  },
+  "✓ 已保存到手机": {
+    "en": "✓ Saved to phone",
+    "fr": "✓ Enregistré sur le téléphone"
+  },
+  "上传": {
+    "en": "Upload",
+    "fr": "Transférer"
+  },
+  "上传失败，请重新选择文件": {
+    "en": "Upload failed. Select the file again.",
+    "fr": "Échec du transfert. Sélectionnez à nouveau le fichier."
+  },
+  "上传音乐，整理名字，换上喜欢的封面。": {
+    "en": "Upload music, edit song details and choose your favorite artwork.",
+    "fr": "Transférez votre musique, modifiez les titres et choisissez vos pochettes."
+  },
+  "保存到：App 音乐文件夹": {
+    "en": "Saved to: App Music",
+    "fr": "Enregistrement dans : Musique de l’app"
+  },
+  "保存后恢复歌曲原始封面": {
+    "en": "Original artwork will be restored when you save",
+    "fr": "La pochette d’origine sera rétablie à l’enregistrement"
+  },
+  "保存失败，输入已保留，请重试": {
+    "en": "Save failed. Your changes are kept; try again.",
+    "fr": "Échec de l’enregistrement. Vos saisies sont conservées ; réessayez."
+  },
+  "修改保存在手机 App 内，不改变原音频文件。": {
+    "en": "Changes are saved in the phone app. Original audio files stay unchanged.",
+    "fr": "Les modifications sont enregistrées dans l’app du téléphone sans modifier les fichiers audio d’origine."
+  },
+  "刷新列表": {
+    "en": "Refresh",
+    "fr": "Actualiser"
+  },
+  "图片读取失败，请重新选择": {
+    "en": "Could not read image. Select it again.",
+    "fr": "Image illisible. Sélectionnez-la à nouveau."
+  },
+  "好音乐，装进口袋。": {
+    "en": "Your music, in your pocket.",
+    "fr": "Votre musique, dans votre poche."
+  },
+  "已保存并同步到手机 · ": {
+    "en": "Saved and synced to phone · ",
+    "fr": "Enregistré et synchronisé sur le téléphone · "
+  },
+  "手机和电脑需连接同一 Wi-Fi。操作期间请保持手机 App 在前台。": {
+    "en": "Connect your phone and computer to the same Wi-Fi. Keep the phone app open.",
+    "fr": "Connectez votre téléphone et votre ordinateur au même Wi-Fi. Gardez l’app ouverte sur le téléphone."
+  },
+  "手机里的音乐": {
+    "en": "Music on your phone",
+    "fr": "Musique du téléphone"
+  },
+  "拖放音乐文件到这里": {
+    "en": "Drop music files here",
+    "fr": "Déposez vos fichiers audio ici"
+  },
+  "查找歌曲": {
+    "en": "Find a song",
+    "fr": "Rechercher un morceau"
+  },
+  "格式不支持或文件超过 300 MB": {
+    "en": "Unsupported format or file larger than 300 MB",
+    "fr": "Format non pris en charge ou fichier de plus de 300 Mo"
+  },
+  "正在上传…": {
+    "en": "Uploading…",
+    "fr": "Transfert en cours…"
+  },
+  "正在保存…": {
+    "en": "Saving…",
+    "fr": "Enregistrement…"
+  },
+  "正在读取手机音乐…": {
+    "en": "Loading music from your phone…",
+    "fr": "Chargement de la musique du téléphone…"
+  },
+  "等待上传": {
+    "en": "Waiting to upload",
+    "fr": "En attente de transfert"
+  },
+  "管理 App 音乐文件夹中的歌曲，保存后同步到手机。": {
+    "en": "Manage songs in App Music. Changes sync to your phone when saved.",
+    "fr": "Gérez les morceaux de Musique de l’app. Les modifications sont synchronisées à l’enregistrement."
+  },
+  "编辑": {
+    "en": "Edit",
+    "fr": "Modifier"
+  },
+  "编辑 ": {
+    "en": "Edit ",
+    "fr": "Modifier "
+  },
+  "请求失败，请检查手机连接": {
+    "en": "Request failed. Check your phone connection.",
+    "fr": "Échec de la requête. Vérifiez la connexion du téléphone."
+  },
+  "请选择不超过 4 MB 的 JPG、PNG 或 WebP 图片": {
+    "en": "Choose a JPG, PNG or WebP image under 4 MB",
+    "fr": "Choisissez une image JPG, PNG ou WebP de moins de 4 Mo"
+  },
+  "输入歌曲名或歌手": {
+    "en": "Enter a song or artist name",
+    "fr": "Saisissez un titre ou un artiste"
+  },
+  "还没有音乐，先上传几首吧。": {
+    "en": "No music yet. Upload a few songs to start.",
+    "fr": "Aucune musique. Transférez quelques morceaux pour commencer."
+  },
+  "连接中断，请检查手机并刷新": {
+    "en": "Connection lost. Check your phone and refresh.",
+    "fr": "Connexion interrompue. Vérifiez le téléphone et actualisez."
+  },
+  "连接中断，请检查手机并重新上传": {
+    "en": "Connection lost. Check your phone and upload again.",
+    "fr": "Connexion interrompue. Vérifiez le téléphone et relancez le transfert."
+  },
+  "选择音乐文件": {
+    "en": "Choose music files",
+    "fr": "Choisir des fichiers audio"
+  },
+  "音乐上传与管理 · XYU Music": {
+    "en": "Music upload and management · XYU Music",
+    "fr": "Transfert et gestion de musique · XYU Music"
+  },
+  "音乐和图片直接保存到手机，无需注册，也不经过云端。": {
+    "en": "Music and images are saved directly to your phone. No account or cloud needed.",
+    "fr": "La musique et les images sont enregistrées sur le téléphone, sans compte ni cloud."
+  },
+  "音乐管理": {
+    "en": "Music management",
+    "fr": "Gestion de musique"
+  }
+}

@@ -1,0 +1,18 @@
+# Local machine and IDE files
+.DS_Store
+local.properties
+.idea/
+*.iml
+
+# Build outputs and caches
+.gradle/
+**/build/
+__pycache__/
+*.py[cod]
+
+# Local credentials and signing material
+.env
+.env.*
+*.jks
+*.keystore
+*.pem
