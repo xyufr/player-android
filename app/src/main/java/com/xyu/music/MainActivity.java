@@ -155,7 +155,16 @@ public class MainActivity extends Activity {
         if(category.equals("歌曲")){if(songs.isEmpty())showTracks(songs,I18n.t("App 音乐文件夹还没有歌曲，可导入音乐或从其他文件夹复制。"));else list(body,songs);return;}
         LinkedHashMap<String,ArrayList<Track>> groups=new LinkedHashMap<>();if(category.equals("文件夹"))groups.put("App 音乐",new ArrayList<>());
         for(Track t:libraryTracks){String key=category.equals("歌手")?t.artist:category.equals("专辑")?t.album:t.folder;groups.computeIfAbsent(key,k->new ArrayList<>()).add(t);}
-        for(Map.Entry<String,ArrayList<Track>> e:groups.entrySet())card(category.equals("文件夹")&&e.getKey().equals("App 音乐")?I18n.t(e.getKey()):e.getKey(),e.getValue().size()+I18n.t(" 首"),e.getKey().hashCode(),()->{detailIsFolder=category.equals("文件夹");detailTitle=e.getKey();detailTracks=e.getValue();go("歌曲列表");},null);
+        for(Map.Entry<String,ArrayList<Track>> e:groups.entrySet()){
+            LinearLayout item=card(category.equals("文件夹")&&e.getKey().equals("App 音乐")?I18n.t(e.getKey()):e.getKey(),e.getValue().size()+I18n.t(" 首"),e.getKey().hashCode(),()->{detailIsFolder=category.equals("文件夹");detailTitle=e.getKey();detailTracks=e.getValue();go("歌曲列表");},null);
+            if(category.equals("文件夹")){
+                item.removeViewAt(0);
+                item.addView(folderArtwork(e.getKey()),0,new LinearLayout.LayoutParams(dp(40),dp(40)));
+            }else if((category.equals("歌手")||category.equals("专辑"))&&!e.getValue().isEmpty()){
+                item.removeViewAt(0);
+                item.addView(art(e.getValue()),0,new LinearLayout.LayoutParams(dp(40),dp(40)));
+            }
+        }
         if(groups.isEmpty())showTracks(songs,I18n.t("App 音乐文件夹还没有歌曲，可导入音乐或从其他文件夹复制。"));}
     private void showTracks(ArrayList<Track> list,String emptyText){if(list.isEmpty()){body.addView(text(emptyText,15,MUTED));gap(body,20);body.addView(button(I18n.t("＋ 导入音乐"),this::importMusic));return;}body.addView(button(I18n.t("▶ 播放全部 · ")+list.size()+I18n.t(" 首"),()->play(list,0)));gap(body,12);list(body,list);}
     private void list(LinearLayout parent,List<Track> data){for(int i=0;i<data.size();i++){Track t=data.get(i);final int at=i;LinearLayout cell=row();cell.setPadding(0,dp(8),0,dp(8));boolean playlistRows=page.equals("歌单详情");if(playlistRows){TextView number=rawText(String.valueOf(i+1),11,MUTED);number.setGravity(Gravity.CENTER);cell.addView(number,new LinearLayout.LayoutParams(dp(24),dp(40)));}cell.addView(art(t),new LinearLayout.LayoutParams(dp(playlistRows?40:48),dp(playlistRows?40:48)));LinearLayout info=column();info.setPadding(dp(12),0,dp(4),0);TextView name=rawText(t.title,14,WHITE);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);info.addView(name);TextView artist=rawText(t.artist,12,MUTED);artist.setSingleLine();artist.setEllipsize(TextUtils.TruncateAt.END);info.addView(artist);cell.addView(info,new LinearLayout.LayoutParams(0,dp(48),1));cell.addView(text(Track.time(t.duration),11,MUTED));cell.addView(icon(I18n.t("更多：")+t.title,"⋮",()->trackMenu(t)));cell.setOnClickListener(v->play(new ArrayList<>(data),at));parent.addView(cell);if(page.equals("歌单详情")||page.equals("我喜欢")){String listName=page.equals("我喜欢")?null:playlistName;draggableItem(cell,t.uri,()->listName==null?store.list("favorites"):store.playlist(listName),(source,target)->store.movePlaylistTrack(listName,source,target));}}if(page.equals("歌单详情")||page.equals("我喜欢"))enableDragScrolling();}
@@ -207,7 +216,7 @@ public class MainActivity extends Activity {
     private void editTrack(Track t){startActivityForResult(new Intent(this,TrackEditorActivity.class).putExtra("uri",t.uri).putExtra("title",t.title).putExtra("artist",t.artist).putExtra("album",t.album).putExtra("folder",t.folder).putExtra("duration",t.duration),40);}
     private void refreshTrackEdits(){lyricsTrack="";artCache.evictAll();noArt.clear();for(int i=0;i<tracks.size();i++)tracks.set(i,TrackEdits.apply(this,tracks.get(i)));for(int i=0;i<detailTracks.size();i++)detailTracks.set(i,TrackEdits.apply(this,detailTracks.get(i)));if(playerService()!=null)playerService().refreshMetadata();render();scan();}
     private void navigation(){LinearLayout nav=row();String[] names={"首页","播放列表","正在播放","音乐库","设置"};int[] icons={R.drawable.ic_nav_home,R.drawable.ic_nav_playlists,R.drawable.ic_nav_play,R.drawable.ic_library,R.drawable.ic_nav_settings};for(int i=0;i<names.length;i++){String name=names[i];int color=page.equals(name)?ACCENT:MUTED;LinearLayout item=column();item.setGravity(Gravity.CENTER);ImageView glyph=new ImageView(this);glyph.setImageResource(icons[i]);glyph.setImageTintList(ColorStateList.valueOf(color));glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);item.addView(glyph,new LinearLayout.LayoutParams(-1,dp(30)));TextView label=text(I18n.t(name),11,color);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);item.addView(label,new LinearLayout.LayoutParams(-1,dp(24)));item.setContentDescription(I18n.t(name));item.setSelected(page.equals(name));item.setOnClickListener(v->tab(name));nav.addView(item,new LinearLayout.LayoutParams(0,dp(62),1));}LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(-1,-2);navParams.setMargins(-dp(12),0,-dp(12),0);root.setClipToPadding(false);root.addView(nav,navParams);}
-    private LinearLayout card(String name,String sub,int seed,Runnable action,Runnable more){boolean compact=page.equals("播放列表");LinearLayout c=row();c.setMinimumHeight(dp(DEFAULT_ROW_HEIGHT_DP));c.setPadding(dp(8),dp(compact?3:8),dp(4),dp(compact?3:8));if(compact)balancedSurface(c,12);else surface(c,14);Art a=new Art(seed,false);a.setBackground(shape(PANEL,0,10));a.setClipToOutline(true);c.addView(a,new LinearLayout.LayoutParams(dp(compact?40:64),dp(compact?40:64)));LinearLayout info=column();info.setPadding(dp(14),0,0,0);TextView title=rawTitle(name,15);title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);info.addView(title);info.addView(text(sub,12,MUTED));c.addView(info,new LinearLayout.LayoutParams(0,-2,1));if(more!=null)c.addView(icon(I18n.t("管理 ")+name,"⋮",more));c.setOnClickListener(v->action.run());body.addView(c);gap(body,10);return c;}
+    private LinearLayout card(String name,String sub,int seed,Runnable action,Runnable more){boolean libraryGroup=page.equals("音乐库"),compact=page.equals("播放列表")||libraryGroup;LinearLayout c=row();c.setMinimumHeight(dp(DEFAULT_ROW_HEIGHT_DP));c.setPadding(dp(libraryGroup?14:8),dp(libraryGroup?5:compact?3:8),dp(libraryGroup?12:4),dp(libraryGroup?5:compact?3:8));if(compact)balancedSurface(c,12);else surface(c,14);Art a=new Art(seed,false);a.setBackground(shape(PANEL,0,10));a.setClipToOutline(true);c.addView(a,new LinearLayout.LayoutParams(dp(compact?40:64),dp(compact?40:64)));LinearLayout info=column();info.setPadding(dp(14),0,0,0);TextView title=rawTitle(name,15);title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);info.addView(title);info.addView(text(sub,12,MUTED));c.addView(info,new LinearLayout.LayoutParams(0,-2,1));if(more!=null)c.addView(icon(I18n.t("管理 ")+name,"⋮",more));c.setOnClickListener(v->action.run());body.addView(c);gap(body,libraryGroup?8:10);return c;}
     private int playlistDragScroll;
     private final Runnable scrollPlaylistDrag=new Runnable(){public void run(){
         if(playlistDragScroll==0||!(page.equals("播放列表")||page.equals("歌单详情")||page.equals("我喜欢"))||!(body.getParent() instanceof ScrollView))return;
@@ -237,8 +246,23 @@ public class MainActivity extends Activity {
             }
         });
     }
+    private View folderArtwork(String folder){
+        int icon=R.drawable.ic_folder_plain,color=0xFFD8BB86;
+        // Match whole path components so a parent Music folder can contain specialized folders.
+        Set<String> parts=new HashSet<>(Arrays.asList(folder.toLowerCase(Locale.ROOT).split("[/\\\\]+")));
+        if(folder.equals("App 音乐")){icon=R.drawable.ic_folder_app;color=0xFF79D7C6;}
+        else if(!Collections.disjoint(parts,Arrays.asList("recordings","recording","recorder","录音"))){icon=R.drawable.ic_folder_recording;color=0xFFE9A4BE;}
+        else if(!Collections.disjoint(parts,Arrays.asList("ringtones","notifications","alarms","铃声"))){icon=R.drawable.ic_folder_ringtone;color=0xFFBCACE8;}
+        else if(!Collections.disjoint(parts,Arrays.asList("download","downloads","下载"))){icon=R.drawable.ic_folder_download;color=0xFF8BCDDD;}
+        else if(!Collections.disjoint(parts,Arrays.asList("music","audio","音乐","手机音乐"))){icon=R.drawable.ic_folder_music;color=0xFF9EBCE8;}
+        FrameLayout tile=new FrameLayout(this);tile.setBackground(shape(CardStyle.mix(BG,color,.10f),0,10));tile.setClipToOutline(true);
+        ImageView glyph=new ImageView(this);glyph.setImageResource(icon);glyph.setImageTintList(ColorStateList.valueOf(color));glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);lp.setMargins(dp(5),dp(5),dp(5),dp(5));tile.addView(glyph,lp);
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return tile;
+    }
     private View playlistArtwork(String name){return playlistIconView(store.playlistIcon(name));}
-    private View playlistIconView(String choice){
+    private View playlistIconView(String choice){return playlistIconView(choice,false);}
+    private View playlistIconView(String choice,boolean flat){
         int icon=R.drawable.ic_playlist_music,color=0xFF9EBCE8;
         if(choice.equals("favorite")){icon=R.drawable.ic_playlist_favorite;color=0xFFE9A4BE;}
         else switch(choice){
@@ -247,19 +271,58 @@ public class MainActivity extends Activity {
             case "run":icon=R.drawable.ic_playlist_run;color=0xFF91D4B4;break;
             case "travel":icon=R.drawable.ic_playlist_travel;color=0xFF8BCDDD;break;
         }
-        FrameLayout tile=new FrameLayout(this);tile.setBackground(shape(CardStyle.mix(PANEL,color,.14f),0,10));tile.setClipToOutline(true);
+        FrameLayout tile=new FrameLayout(this);
+        if(flat)tile.setBackgroundColor(CardStyle.mix(BG,PANEL,.45f));
+        else{tile.setBackground(shape(CardStyle.mix(PANEL,color,.14f),0,10));tile.setClipToOutline(true);}
         if(choice.startsWith("image:"))try{byte[] bytes=android.util.Base64.decode(choice.substring(6),android.util.Base64.DEFAULT);Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);if(bitmap!=null){ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setImageBitmap(bitmap);tile.addView(photo,new FrameLayout.LayoutParams(-1,-1));return tile;}}catch(IllegalArgumentException ignored){}
 
-        ImageView glyph=new ImageView(this);glyph.setImageResource(icon);glyph.setImageTintList(ColorStateList.valueOf(color));glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);lp.setMargins(dp(9),dp(9),dp(9),dp(9));tile.addView(glyph,lp);tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return tile;
+        ImageView glyph=new ImageView(this);glyph.setImageResource(icon);glyph.setImageTintList(ColorStateList.valueOf(flat?CardStyle.mix(BG,MUTED,.35f):color));glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams lp=flat?new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER):new FrameLayout.LayoutParams(-1,-1);if(!flat)lp.setMargins(dp(9),dp(9),dp(9),dp(9));tile.addView(glyph,lp);tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return tile;
     }
-    private void playlists(){for(String id:store.playlistEntries()){
-        LinearLayout item;
-        if(id.equals("favorites"))item=card(I18n.t("我喜欢"),appTracks(resolve(store.list("favorites"))).size()+I18n.t(" 首"),1,()->go("我喜欢"),()->playlistMenu(null));
-        else{String name=id.substring(9);item=card(I18n.playlist(name),appTracks(resolve(store.playlist(name))).size()+I18n.t(" 首"),name.hashCode(),()->{playlistName=name;go("歌单详情");},()->playlistMenu(name));}
-        item.removeViewAt(0);item.addView(playlistArtwork(id.equals("favorites")?null:id.substring(9)),0,new LinearLayout.LayoutParams(dp(40),dp(40)));
-        draggableItem(item,id,store::playlistEntries,store::movePlaylistTo);
-    }enableDragScrolling();}
+    private void playlists(){
+        LinearLayout gridRow=null;int position=0;
+        for(String id:store.playlistEntries()){
+            if(position%2==0){gridRow=row();gridRow.setGravity(Gravity.TOP);body.addView(gridRow,new LinearLayout.LayoutParams(-1,-2));}
+            String name=id.equals("favorites")?null:id.substring(9);
+            String label=name==null?I18n.t("我喜欢"):I18n.playlist(name);
+            ArrayList<Track> songs=appTracks(resolve(name==null?store.list("favorites"):store.playlist(name)));
+            LinearLayout item=column();
+            item.addView(playlistCollage(name,songs),new LinearLayout.LayoutParams(-1,-2));
+            LinearLayout caption=row();caption.setPadding(dp(2),dp(4),0,0);
+            TextView title=rawTitle(label,15);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
+            caption.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            caption.addView(icon(I18n.t("管理 ")+label,"⋮",()->playlistMenu(name)),new LinearLayout.LayoutParams(dp(40),dp(48)));
+            item.addView(caption);
+            item.setOnClickListener(v->{if(name==null)go("我喜欢");else{playlistName=name;go("歌单详情");}});
+            item.setFocusable(true);
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
+            if(position%2==0)params.setMarginEnd(dp(7));else params.setMarginStart(dp(7));
+            params.bottomMargin=dp(16);gridRow.addView(item,params);
+            draggableItem(item,id,store::playlistEntries,store::movePlaylistTo);position++;
+        }
+        if(position%2!=0){Space spacer=new Space(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,0,1);params.setMarginStart(dp(7));gridRow.addView(spacer,params);}
+        enableDragScrolling();
+    }
+    private View playlistCollage(String name,List<Track> songs){
+        FrameLayout square=new FrameLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){int side=View.MeasureSpec.getSize(widthSpec);super.onMeasure(widthSpec,View.MeasureSpec.makeMeasureSpec(side,View.MeasureSpec.EXACTLY));}
+        };
+        GradientDrawable fill=new GradientDrawable();fill.setColor(CardStyle.mix(BG,PANEL,.45f));fill.setCornerRadius(dp(12));
+        square.setBackground(fill);square.setClipToOutline(true);
+        LinearLayout mosaic=column();square.addView(mosaic,new FrameLayout.LayoutParams(-1,-1));
+        ImageView[] images=new ImageView[4];
+        for(int rowIndex=0;rowIndex<2;rowIndex++){
+            LinearLayout strip=row();mosaic.addView(strip,new LinearLayout.LayoutParams(-1,0,1));
+            for(int col=0;col<2;col++){
+                FrameLayout tile=new FrameLayout(this);tile.addView(playlistIconView(store.playlistIcon(name),true),new FrameLayout.LayoutParams(-1,-1));
+                ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                tile.addView(image,new FrameLayout.LayoutParams(-1,-1));images[rowIndex*2+col]=image;
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);
+                if(col==0)params.setMarginEnd(dp(1));if(rowIndex==0)params.bottomMargin=dp(1);strip.addView(tile,params);
+            }
+        }
+        loadArtwork(images,new ArrayList<>(songs),0,0);return square;
+    }
     private void enableDragScrolling(){
         ((View)body.getParent()).setOnDragListener((v,event)->{
             if(!(event.getLocalState() instanceof String))return false;
@@ -331,7 +394,7 @@ public class MainActivity extends Activity {
         LinearLayout heading=row();heading.addView(title(I18n.t("歌曲"),15),new LinearLayout.LayoutParams(0,dp(36),1));heading.addView(text(I18n.t("长按歌曲拖动排序"),11,MUTED));body.addView(heading);
         list(body,selected);
     }
-    private void player(){PlaybackService p=playerService();Track t=p==null?null:p.current();if(t==null){gap(body,24);body.addView(title(I18n.t("还没有正在播放的歌曲"),20));gap(body,12);body.addView(text(I18n.t("从音乐库选择歌曲，开始聆听。"),14,MUTED));gap(body,20);body.addView(button(I18n.t("♫ 前往音乐库"),()->tab("音乐库")));return;}observed=t.uri;
+    private void player(){PlaybackService p=playerService();Track t=p==null?null:p.current();if(t==null){observed="";gap(body,24);body.addView(title(I18n.t("还没有正在播放的歌曲"),20));gap(body,12);body.addView(text(I18n.t("从音乐库选择歌曲，开始聆听。"),14,MUTED));gap(body,20);body.addView(button(I18n.t("♫ 前往音乐库"),()->tab("音乐库")));return;}observed=t.uri;
         int width=getResources().getDisplayMetrics().widthPixels-dp(64);View cover=art(t);LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,Math.min(width,dp(305)));artParams.setMargins(dp(12),dp(8),dp(12),dp(20));body.addView(cover,artParams);
         LinearLayout heading=row();LinearLayout info=column();TextView name=rawTitle(t.title,23);name.setMaxLines(2);info.addView(name);info.addView(rawText(t.artist,14,MUTED));heading.addView(info,new LinearLayout.LayoutParams(0,-2,1));heading.addView(icon(I18n.t("喜欢"),store.liked(t.uri)?"♥":"♡",()->{store.like(t.uri);render();}));heading.addView(icon(I18n.t("更多"),"⋮",()->trackMenu(t)));body.addView(heading);gap(body,12);
         wave=new PlaybackWaveView(this,ACCENT);wave.setPlaybackState(p.playing(),p.position());body.addView(wave,new LinearLayout.LayoutParams(-1,dp(40)));
@@ -441,7 +504,33 @@ public class MainActivity extends Activity {
     // Modern devices use OnBackInvokedCallback; this override only supports Android 8–12.
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){back();}
-    private View art(Track t){FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(PANEL,0,16));frame.setClipToOutline(true);frame.addView(new Art(t.title.hashCode(),false),new FrameLayout.LayoutParams(-1,-1));ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(image,new FrameLayout.LayoutParams(-1,-1));String artKey=t.uri+"|"+TrackEdits.coverName(this,t.uri);Bitmap cached=artCache.get(artKey);if(cached!=null)image.setImageBitmap(cached);else if(!noArt.contains(artKey)&&!io.isShutdown())io.execute(()->{Bitmap bitmap=t.artwork(this);runOnUiThread(()->{if(bitmap==null)noArt.add(artKey);else{artCache.put(artKey,bitmap);image.setImageBitmap(bitmap);}});});return frame;}
+    private View art(Track t){return art(Collections.singletonList(t));}
+    private View art(List<Track> candidates){
+        FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(PANEL,0,16));frame.setClipToOutline(true);
+        frame.addView(new Art(candidates.get(0).title.hashCode(),false),new FrameLayout.LayoutParams(-1,-1));
+        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(image,new FrameLayout.LayoutParams(-1,-1));
+        loadArtwork(image,new ArrayList<>(candidates),0);return frame;
+    }
+    private void loadArtwork(ImageView image,List<Track> candidates,int start){
+        loadArtwork(new ImageView[]{image},candidates,start,0);
+    }
+    private void loadArtwork(ImageView[] images,List<Track> candidates,int start,int slot){
+        // Skip songs without artwork; only a real cover consumes a collage slot.
+        for(int i=start;i<candidates.size()&&slot<images.length;i++){
+            Track t=candidates.get(i);String artKey=t.uri+"|"+TrackEdits.coverName(this,t.uri);
+            Bitmap cached=artCache.get(artKey);
+            if(cached!=null){images[slot++].setImageBitmap(cached);continue;}
+            if(noArt.contains(artKey))continue;
+            if(io.isShutdown())return;
+            final int next=i+1,target=slot;
+            io.execute(()->{Bitmap bitmap=t.artwork(this);runOnUiThread(()->{
+                if(bitmap==null){noArt.add(artKey);loadArtwork(images,candidates,next,target);}
+                else{artCache.put(artKey,bitmap);images[target].setImageBitmap(bitmap);loadArtwork(images,candidates,next,target+1);}
+            });});
+            return;
+        }
+    }
+
     private class Art extends View {
         private final Paint p=new Paint(3);private final int seed;private final boolean headphones;
         Art(int seed,boolean headphones){super(MainActivity.this);this.seed=seed;this.headphones=headphones;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}

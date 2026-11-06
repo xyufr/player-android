@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.graphics.*;
 import android.os.*;
 import java.util.*;
+import org.json.*;
 
 public class PlaybackService extends Service {
     public static PlaybackService instance;
@@ -39,7 +40,7 @@ public class PlaybackService extends Service {
     public String mode(){return store.value("mode","顺序播放");}
     public void mode(String mode){store.put("mode",mode);update();}
     private void toggleRepeat(){mode(mode().equals("单曲循环")?"列表循环":"单曲循环");}
-    @Override public void onCreate(){super.onCreate();instance=this;store=new MusicStore(this);audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+    @Override public void onCreate(){super.onCreate();instance=this;store=new MusicStore(this);restorePlayback();audio=(AudioManager)getSystemService(AUDIO_SERVICE);
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setOnAudioFocusChangeListener(f->{
             if(f==AudioManager.AUDIOFOCUS_GAIN){volume(1);if(resumeOnFocus){resumeOnFocus=false;resume();}}
             else if(f==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)volume(.2f);
@@ -51,21 +52,45 @@ public class PlaybackService extends Service {
     }
     @Override public int onStartCommand(Intent i,int flags,int id){if(i!=null&&i.getAction()!=null){if(current()==null){stopSelf();return START_NOT_STICKY;}update(true);switch(i.getAction()){case ACTION_CLOSE:closePlayback();break;case ACTION_REPEAT:toggleRepeat();break;case "toggle":toggle();break;case "next":next(1);break;case "previous":next(-1);break;}}return START_NOT_STICKY;}
     public void play(List<Track> tracks,int at){if(tracks.isEmpty()||at<0||at>=tracks.size())return;queue.clear();queue.addAll(tracks);index=at;load();}
+    // Save when the selection changes: Android may kill the process without onDestroy.
+    private void savePlayback(){
+        if(current()==null){store.put("lastPlayback","{}");return;}
+        try{
+            JSONArray tracks=new JSONArray();
+            for(Track t:queue)tracks.put(new JSONObject().put("title",t.title).put("artist",t.artist).put("album",t.album).put("folder",t.folder).put("uri",t.uri).put("duration",t.duration));
+            store.put("lastPlayback",new JSONObject().put("queue",tracks).put("index",index).toString());
+        }catch(JSONException ignored){}
+    }
+    private void restorePlayback(){
+        try{
+            JSONObject saved=new JSONObject(store.value("lastPlayback","{}"));JSONArray tracks=saved.optJSONArray("queue");
+            int selected=saved.optInt("index",-1);
+            if(tracks==null||selected<0||selected>=tracks.length())return;
+            ArrayList<Track> restored=new ArrayList<>();
+            for(int i=0;i<tracks.length();i++){
+                JSONObject t=tracks.getJSONObject(i);String uri=t.getString("uri");
+                if(uri.isEmpty())return;
+                restored.add(TrackEdits.apply(this,new Track(t.optString("title"),t.optString("artist"),t.optString("album"),t.optString("folder"),uri,Math.max(0,t.optLong("duration")))));
+            }
+            queue.addAll(restored);index=selected;
+            // Restore the display only; open the audio file when the user presses play.
+        }catch(JSONException ignored){}
+    }
     public void refreshLanguage(){getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("playback",I18n.t("音乐播放"),NotificationManager.IMPORTANCE_LOW));update();}
-    public void refreshMetadata(){for(int i=0;i<queue.size();i++)queue.set(i,TrackEdits.apply(this,queue.get(i)));update();}
-    public void enqueue(Track track){queue.add(track);}
+    public void refreshMetadata(){for(int i=0;i<queue.size();i++)queue.set(i,TrackEdits.apply(this,queue.get(i)));savePlayback();update();}
+    public void enqueue(Track track){queue.add(track);savePlayback();}
     public void removeTrack(String uri){
         Track active=current();boolean removingCurrent=active!=null&&active.uri.equals(uri),wasPlaying=playing();int nextIndex=0;
         for(int i=0;i<index;i++)if(!queue.get(i).uri.equals(uri))nextIndex++;
         queue.removeIf(t->t.uri.equals(uri));
-        if(!removingCurrent){index=active==null?-1:queue.indexOf(active);update();return;}
+        if(!removingCurrent){index=active==null?-1:queue.indexOf(active);savePlayback();update();return;}
         if(!queue.isEmpty()){index=Math.min(nextIndex,queue.size()-1);load(wasPlaying);return;}
-        index=-1;ready=false;cancelFade();resumeOnFocus=false;sleep(0);releaseEffects();if(player!=null){player.release();player=null;}
+        index=-1;savePlayback();ready=false;cancelFade();resumeOnFocus=false;sleep(0);releaseEffects();if(player!=null){player.release();player=null;}
         session.setMetadata(null);session.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_STOPPED,0,0).build());session.setActive(false);
         stopForeground(true);getSystemService(NotificationManager.class).cancel(1);audio.abandonAudioFocusRequest(focus);
     }
     private void load(){load(true);}
-    private void load(boolean autoplay){Track t=current();if(t==null)return;cancelFade();ready=false;releaseEffects();if(player!=null)player.release();player=new MediaPlayer();
+    private void load(boolean autoplay){Track t=current();if(t==null)return;savePlayback();cancelFade();ready=false;releaseEffects();if(player!=null)player.release();player=new MediaPlayer();
         try{player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);player.setDataSource(this,Uri.parse(t.uri));
             player.setOnPreparedListener(p->{ready=true;setupEffects();store.remember("recent",t.uri,100);if(autoplay)resume();else update();});
             player.setOnCompletionListener(p->{if(mode().equals("单曲循环")){seek(0);resume();}else if(mode().equals("顺序播放")&&index==queue.size()-1){pause();seek(0);}else next(1);});
@@ -83,7 +108,7 @@ public class PlaybackService extends Service {
         session.setActive(false);
         stopForeground(true);getSystemService(NotificationManager.class).cancel(1);stopSelf();
     }
-    public void resume(){if(!ready)return;cancelFade();update(true);if(audio.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){int seconds=fadeSeconds();volume(seconds>0?0:1);player.start();if(seconds>0)fadeTo(1,seconds,null);update();}else{update();stopForeground(false);}}
+    public void resume(){if(!ready){if(player==null&&current()!=null)load();return;}cancelFade();update(true);if(audio.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED){int seconds=fadeSeconds();volume(seconds>0?0:1);player.start();if(seconds>0)fadeTo(1,seconds,null);update();}else{update();stopForeground(false);}}
     private int fadeSeconds(){return store.flag("fade",false)?Integer.parseInt(store.value("fadeSeconds","3")):0;}
     private void volume(float v){gain=v;if(player!=null)player.setVolume(v,v);}
     private void cancelFade(){if(fade!=null)handler.removeCallbacks(fade);fade=null;}
