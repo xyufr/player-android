@@ -7,12 +7,17 @@ import android.media.audiofx.Visualizer;
 import java.util.Arrays;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.os.SystemClock;
 import android.view.View;
 
 /** Live amplitude bars from this app's MediaPlayer audio session; never the microphone. */
 public class PlaybackWaveView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    public static final String[] STYLE_IDS={"bars","columns","curve","dots"};
+    public static final String[] STYLE_LABELS={"经典竖条","跳动柱形","柔和曲线","点阵节奏"};
+    private final Path curve=new Path();
+    private final String style;
     private Visualizer visualizer;
     private int sessionId=-1, attemptedSession=-1;
     private byte[] samples;
@@ -36,6 +41,7 @@ public class PlaybackWaveView extends View {
 
     public PlaybackWaveView(Context context, int color) {
         super(context);
+        style=STYLE_IDS[styleIndex(new MusicStore(context).value("waveStyle","bars"))];
         paint.setColor(color);
         paint.setStrokeWidth(2 * getResources().getDisplayMetrics().density);
         paint.setStrokeCap(Paint.Cap.ROUND);
@@ -137,13 +143,55 @@ public class PlaybackWaveView extends View {
         }catch(RuntimeException e){releaseCapture();clearLevels();captureStatus=I18n.t("节奏波形暂不可用，暂停后重试");}
     }
 
+    public static int styleIndex(String id) {
+        for(int i=0;i<STYLE_IDS.length;i++)if(STYLE_IDS[i].equals(id))return i;
+        return 0;
+    }
+
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        float mid=getHeight()/2f;
-        for(int i=0;i<levels.length;i++){
-            float x=getWidth()*(i+1)/(levels.length+1f);
-            float height=Math.max(getResources().getDisplayMetrics().density,levels[i]*mid*.95f);
-            canvas.drawLine(x,mid-height,x,mid+height,paint);
+        float density=getResources().getDisplayMetrics().density;
+        float mid=getHeight()/2f, amplitude=Math.max(0,mid-2*density);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setStrokeWidth(2*density);
+        if(style.equals("curve")) {
+            paint.setStyle(Paint.Style.STROKE);
+            // Two smoothed envelopes retain the symmetry of the captured amplitude.
+            for(int side:new int[]{-1,1}) {
+                curve.reset();
+                float previousX=0,previousY=mid;
+                curve.moveTo(previousX,previousY);
+                for(int i=0;i<levels.length;i++) {
+                    float x=getWidth()*(i+1)/(levels.length+1f);
+                    float y=mid+side*levels[i]*amplitude;
+                    float controlX=(previousX+x)/2;
+                    curve.cubicTo(controlX,previousY,controlX,y,x,y);
+                    previousX=x;previousY=y;
+                }
+                curve.lineTo(getWidth(),mid);
+                canvas.drawPath(curve,paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            return;
+        }
+        int count=style.equals("bars")?levels.length:27;
+        float step=getWidth()/(count+1f);
+        for(int i=0;i<count;i++) {
+            float level=levels[i*levels.length/count];
+            if(count<levels.length)level=(level+levels[i*levels.length/count+1])/2;
+            float x=step*(i+1),height=Math.max(density,level*amplitude);
+            if(style.equals("columns")) {
+                float half=Math.min(3*density,step*.3f),bottom=getHeight()-2*density;
+                canvas.drawRoundRect(x-half,bottom-height*2,x+half,bottom,half,half,paint);
+            } else if(style.equals("dots")) {
+                float radius=Math.min(1.5f*density,step*.22f),gap=4*density;
+                int pairs=(int)(height/gap);
+                canvas.drawCircle(x,mid,radius,paint);
+                for(int j=1;j<=pairs;j++) {
+                    canvas.drawCircle(x,mid-j*gap,radius,paint);
+                    canvas.drawCircle(x,mid+j*gap,radius,paint);
+                }
+            } else canvas.drawLine(x,mid-height,x,mid+height,paint);
         }
     }
 }

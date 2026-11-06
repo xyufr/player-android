@@ -43,7 +43,7 @@ public class UploadServer implements AutoCloseable {
                 try{ByteArrayOutputStream bytes=new ByteArrayOutputStream();cover.compress(android.graphics.Bitmap.CompressFormat.PNG,100,bytes);respond(out,200,"image/png",bytes.toByteArray());}finally{cover.recycle();}return;
             }
             if("PUT".equals(request[0])&&parts.length==3){
-                try{long size=Long.parseLong(headers.getOrDefault("content-length","-1"));if(size<=0||size>6*1024*1024){respond(out,413,"text/plain; charset=utf-8",I18n.t("编辑内容或封面过大").getBytes(StandardCharsets.UTF_8));return;}
+                try{long size=Long.parseLong(headers.getOrDefault("content-length","-1"));if(size<=0||size>8*1024*1024){respond(out,413,"text/plain; charset=utf-8",I18n.t("编辑内容或封面过大").getBytes(StandardCharsets.UTF_8));return;}
                     byte[] data=new byte[(int)size];new DataInputStream(in).readFully(data);
                     org.json.JSONObject result=WebLibrary.edit(context,song,new org.json.JSONObject(new String(data,StandardCharsets.UTF_8)));
                     edited.run();respond(out,200,"application/json; charset=utf-8",result.toString().getBytes(StandardCharsets.UTF_8));

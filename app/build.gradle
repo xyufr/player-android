@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.xyu.music'
     compileSdk 36
-    defaultConfig { applicationId 'com.xyu.music'; minSdk 26; targetSdk 36; versionCode 34; versionName '0.1'; testInstrumentationRunner 'com.xyu.music.FeatureChecks' }
+    defaultConfig { applicationId 'com.xyu.music'; minSdk 26; targetSdk 36; versionCode 39; versionName '0.1'; testInstrumentationRunner 'com.xyu.music.FeatureChecks' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
 }
 

@@ -225,3 +225,33 @@ adb shell am instrument -w com.xyu.music.test/com.xyu.music.FeatureChecks
 - 实际 UI 点击英语/法语切换并强制停止重启，语言保留。截图 settings-en-v1.3.0.png、settings-fr-v1.3.0.png。
 - Chrome 实际访问法语上传页，上传 WAV、编辑含法语重音的歌名并保存成功；英语页标签与空状态正常；390px 宽度两种语言无横向溢出，无 JavaScript 错误。截图 web-fr-v1.3.0.png、web-en-v1.3.0.png。
 - Samsung Flip 7 真机未测试。
+
+## 0.1（versionCode 35）歌词自动滚动
+
+- 播放页增加固定高度的多行歌词区域，当前句高亮并自动居中；读取实际播放进度，支持暂停和前后跳转。保留隐藏滚动条及独立导入/清除入口。
+- LRC 支持多时间标签、毫秒、整体 offset、相同时间的多行歌词；无时间戳的 TXT 只手动滚动。
+- 手动滑动后短暂暂停自动定位；离开页面清理待执行滚动回调。
+- assembleDebug、assembleDebugAndroidTest、lintDebug 通过。
+- Android 16 `-e lyrics true` 验证实际播放自动滚动、当前句高亮、暂停静止、向前/向后 seek 后定位，以及 TXT 与清除歌词场景。
+
+## 0.1（versionCode 36）歌词动画样式
+
+- 移除歌词区域背景及描边，与播放页背景融合。
+- 当前句在 320ms 内放大至 1.16 倍并渐变为主题高亮色，其他句子恢复原尺寸并淡化。两侧预留空间避免放大后裁切，离开页面取消动画。
+- 构建与 Lint 通过；Android 16 歌词集成测试确认背景为空、当前句放大及上一句恢复，并回归自动滚动、暂停和前后跳转。
+
+## 0.1（versionCode 37）统一卡片样式
+
+- 新增共享 CardStyle：无描边圆角、顶部柔光渐变、轻阴影及按压反馈，随主题配色。
+- 应用于首页快捷入口、设置项/开关、音乐库与歌单分组、迷你播放器、上传面板、均衡器预设及滑杆区、歌曲编辑表单；地址/搜索输入采用内嵌表面，歌词保持透明无框。
+- 主背景降低中间亮度，开关轨道跟随主题；保留主操作与选中预设的亮色渐变。
+- assembleDebug、lintDebug 通过；模拟器实测切换主题、设置、音乐库、均衡器、上传及编辑页面，取消编辑未更改歌曲。
+- 已查看 settings、equalizer、editor 截图，法语长文字未溢出。截图保存在 doc/screenshots/cards-*-0.1.png。
+
+## 0.1（versionCode 38）滚动内容越界修复
+
+- 卡片阴影调整放宽了父容器裁切，导致长列表绘制到固定底部区域。主页面根布局恢复裁切，所有主页面共享的 ScrollView 明确裁切到布局边界。
+- 歌曲编辑页同样限定滚动内容边界，保护底部保存/取消按钮。卡片内部阴影仍保留。
+- assembleDebug、lintDebug 通过。
+- 新增 scripts/smoke_scroll_bounds.py：在 Android 16 上滑动首页、音乐库、播放列表、设置，对滚动前后底部区域解码像素进行比较，四页均保持一致。首页内容确实发生滚动。
+- 已查看修复后的截图 doc/screenshots/bottom-clipping-fixed-0.1.png，无列表内容穿透到底部导航。

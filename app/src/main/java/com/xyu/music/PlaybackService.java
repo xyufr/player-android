@@ -104,6 +104,8 @@ public class PlaybackService extends Service {
         session.setActive(store.flag("lockscreen",true));update();
     }
     public boolean hasEnhancer(){return enhancer!=null;}
+    public AudioDeviceInfo preferredOutput(){return Build.VERSION.SDK_INT<28||player==null?null:player.getPreferredDevice();}
+    public AudioDeviceInfo routedOutput(){return Build.VERSION.SDK_INT<28||player==null?null:player.getRoutedDevice();}
     public AudioDeviceInfo[] outputs(){return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS);}
     public boolean output(AudioDeviceInfo device){return Build.VERSION.SDK_INT>=28&&player!=null&&player.setPreferredDevice(device);}
     // Render once per service lifetime. SystemUI receives static artwork, never animation frames.

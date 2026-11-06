@@ -14,7 +14,8 @@ import java.util.zip.*;
 public class FeatureChecks extends Instrumentation {
     private MainActivity activity;
     private MusicStore store;
-    private boolean copyOnly,deleteOnly,sortOnly,heroOnly,languageOnly;
+    private boolean copyOnly,deleteOnly,sortOnly,heroOnly,languageOnly,lyricsOnly;
+    private boolean playlistOrderOnly;
     private boolean waveformOnly, artworkOnly, editorOnly, uploadOnly;
     private interface Check {boolean run()throws Exception;}
     private void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
@@ -22,11 +23,13 @@ public class FeatureChecks extends Instrumentation {
     private Object field(Object target,String name)throws Exception{Class<?> type=target.getClass();while(type!=null){try{Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(target);}catch(NoSuchFieldException e){type=type.getSuperclass();}}throw new NoSuchFieldException(name);}
     private void invoke(Object target,String name,Class<?>[] types,Object... args){runOnMainSync(()->{try{Method m=target.getClass().getDeclaredMethod(name,types);m.setAccessible(true);m.invoke(target,args);}catch(Exception e){throw new RuntimeException(e);}});}
     private void report(String message){Bundle b=new Bundle();b.putString("stream","PASS: "+message+"\n");sendStatus(0,b);}
-    @Override public void onCreate(Bundle args){super.onCreate(args);languageOnly=args!=null&&"true".equals(args.getString("language"));heroOnly=args!=null&&"true".equals(args.getString("hero"));sortOnly=args!=null&&"true".equals(args.getString("sort"));deleteOnly=args!=null&&"true".equals(args.getString("delete"));copyOnly=args!=null&&"true".equals(args.getString("copy"));uploadOnly=args!=null&&"true".equals(args.getString("uploadName"));editorOnly=args!=null&&"true".equals(args.getString("editor"));artworkOnly=args!=null&&"true".equals(args.getString("artwork"));waveformOnly=args!=null&&"true".equals(args.getString("waveform"));start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);playlistOrderOnly=args!=null&&"true".equals(args.getString("playlistOrder"));lyricsOnly=args!=null&&"true".equals(args.getString("lyrics"));languageOnly=args!=null&&"true".equals(args.getString("language"));heroOnly=args!=null&&"true".equals(args.getString("hero"));sortOnly=args!=null&&"true".equals(args.getString("sort"));deleteOnly=args!=null&&"true".equals(args.getString("delete"));copyOnly=args!=null&&"true".equals(args.getString("copy"));uploadOnly=args!=null&&"true".equals(args.getString("uploadName"));editorOnly=args!=null&&"true".equals(args.getString("editor"));artworkOnly=args!=null&&"true".equals(args.getString("artwork"));waveformOnly=args!=null&&"true".equals(args.getString("waveform"));start();}
     @Override public void onStart(){Bundle result=new Bundle();try{
         activity=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));store=new MusicStore(getTargetContext());
+        if(playlistOrderOnly){playlistOrderChecks();result.putString("stream","PASS: playlist ordering, favorites, bounds, persistence, rename, deletion and new playlists.\n");finish(Activity.RESULT_OK,result);return;}
         await(()->PlaybackService.instance!=null,5000);PlaybackService service=PlaybackService.instance;
         ArrayList<Track> tracks=Track.scan(getTargetContext());check(!tracks.isEmpty(),"Upload a test WAV before running these checks");Track track=tracks.get(0);
+        if(lyricsOnly){lyricsChecks(service);result.putString("stream","PASS: timed lyrics parse, auto-scroll, current-line highlight, paused stability, forward/backward seek and untimed text.\n");finish(Activity.RESULT_OK,result);return;}
         if(languageOnly){languageChecks(service,track);result.putString("stream","PASS: English default; English/French screens and web assets; settings preserved; language persistence; notification actions; user titles unchanged.\n");finish(Activity.RESULT_OK,result);return;}
         if(heroOnly){heroChecks();result.putString("stream","PASS: featured card only selects App music with artwork, rotates without immediate repeats, plays selected song, and stops outside home.\n");finish(Activity.RESULT_OK,result);return;}
         if(sortOnly){
@@ -87,6 +90,71 @@ public class FeatureChecks extends Instrumentation {
         await(()->service.sleepAt==0&&!service.playing(),65000);report("sleep timer stops actual playback");
         result.putString("stream","All feature integration checks passed.\n");finish(Activity.RESULT_OK,result);
     }catch(Throwable e){result.putString("stream","FAIL: "+e+"\n");finish(Activity.RESULT_CANCELED,result);}}
+    private void playlistOrderChecks()throws Exception{
+        String original=store.value("playlists","{}"),savedOrder=store.value("playlistOrder",null),savedFavorites=store.value("favorites",null);
+        try{
+            store.put("playlists","{}");store.list("playlistOrder",Collections.emptyList());
+            store.playlist("A",Arrays.asList("song-a","song-b"));store.playlist("B",Collections.emptyList());
+            check(store.playlistEntries().equals(Arrays.asList("favorites","playlist:A","playlist:B")),"Legacy order changed");
+            store.movePlaylistTo("playlist:B","playlist:A");store.movePlaylistTo("favorites","playlist:B");
+            check(new MusicStore(getTargetContext()).playlistEntries().equals(Arrays.asList("playlist:B","favorites","playlist:A")),"Order not persisted");
+            store.movePlaylist("playlist:B",-1);store.movePlaylist("playlist:A",1);store.movePlaylist("missing",1);
+            check(store.playlistNames().equals(Arrays.asList("B","A")),"Boundary move changed order");
+            store.renamePlaylist("B","Renamed");check(store.playlistEntries().get(0).equals("playlist:Renamed"),"Rename lost position");
+            check(store.playlist("A").equals(Arrays.asList("song-a","song-b")),"Reorder changed songs");
+            store.playlist("A",Arrays.asList("song-a","song-b","song-c"));
+            store.movePlaylistTrack("A","song-a","song-c");
+            check(new MusicStore(getTargetContext()).playlist("A").equals(Arrays.asList("song-b","song-c","song-a")),"Song order not persisted");
+            store.movePlaylistTrack("A","song-a","song-b");
+            store.movePlaylistTrack("A","missing","song-b");store.movePlaylistTrack("A","song-b","song-b");
+            check(store.playlist("A").equals(Arrays.asList("song-a","song-b","song-c")),"Upward or invalid song move failed");
+            store.list("favorites",Arrays.asList("song-a","song-b"));store.movePlaylistTrack(null,"song-b","song-a");
+            check(store.list("favorites").equals(Arrays.asList("song-b","song-a")),"Favorites reorder failed");
+            store.deletePlaylist("Renamed");store.playlist("C",Collections.emptyList());
+            check(store.playlistEntries().equals(Arrays.asList("favorites","playlist:A","playlist:C")),"Delete or append order incorrect");
+            store.list("playlistOrder",Arrays.asList("missing","playlist:A","playlist:A"));
+            check(store.playlistEntries().equals(Arrays.asList("playlist:A","favorites","playlist:C")),"Stale or duplicate order entries not reconciled");
+        }finally{if(savedFavorites==null)store.prefs.edit().remove("favorites").apply();else store.put("favorites",savedFavorites);store.put("playlists",original);if(savedOrder==null)store.prefs.edit().remove("playlistOrder").apply();else store.put("playlistOrder",savedOrder);}
+    }
+    private void lyricsChecks(PlaybackService service)throws Exception{
+        runOnMainSync(()->{
+            for(float fontScale:new float[]{1f,1.6f}){
+                android.content.res.Configuration config=new android.content.res.Configuration(getTargetContext().getResources().getConfiguration());config.fontScale=fontScale;
+                Context context=getTargetContext().createConfigurationContext(config);
+                for(int widthDp:new int[]{220,320}){
+                    String sentence="I remember date and time September twenty second Sunday twenty five after nine";
+                    LyricsView sample=new LyricsView(context,LrcLyrics.parse("[00:00.00]"+sentence),"",0xFF00FF00,0xFFAAAAAA);sample.position(1000,false);
+                    float density=context.getResources().getDisplayMetrics().density;int width=Math.round(widthDp*density),height=Math.round(260*density);
+                    for(int pass=0;pass<2;pass++){sample.measure(android.view.View.MeasureSpec.makeMeasureSpec(width,android.view.View.MeasureSpec.EXACTLY),android.view.View.MeasureSpec.makeMeasureSpec(height,android.view.View.MeasureSpec.EXACTLY));sample.layout(0,0,width,height);}
+                    android.widget.LinearLayout content=(android.widget.LinearLayout)sample.getChildAt(0);android.widget.TextView row=(android.widget.TextView)content.getChildAt(0);android.text.Layout layout=row.getLayout();
+                    check(layout.getLineCount()>1,"Long active lyric did not wrap");check(layout.getLineEnd(layout.getLineCount()-1)==sentence.length(),"Lyric ending truncated");
+                    check(row.getScaleX()==1f&&row.getScaleY()==1f,"Lyric transformed outside layout");
+                    check(Math.abs(row.getTextSize()-android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,23,context.getResources().getDisplayMetrics()))<1,"Active lyric size lost");
+                    for(int line=0;line<layout.getLineCount();line++){
+                        check(layout.getLineLeft(line)>=-1&&layout.getLineRight(line)<=layout.getWidth()+1,"Lyric clipped horizontally");
+                        check(Math.abs(layout.getLineLeft(line)+layout.getLineRight(line)-layout.getWidth())<2,"Lyric not centered");
+                    }
+                }
+            }
+        });
+        ArrayList<LrcLyrics.Line> parsed=LrcLyrics.parse("[offset:500]\n[00:03.00]Third\n[00:01.00][00:02.00]Repeat\n[00:02.00]Translation");
+        check(parsed.size()==3&&parsed.get(0).at==500&&parsed.get(1).at==1500&&parsed.get(1).text.equals("Repeat\nTranslation"),"LRC timestamps/offset/repeated tags not parsed");
+        check(LrcLyrics.active(parsed,0)==-1&&LrcLyrics.active(parsed,1600)==1,"Active line lookup incorrect");check(LrcLyrics.parse("plain text\nwithout timestamps").isEmpty(),"TXT marked as timed");
+        File fixture=new File(getTargetContext().getCacheDir(),"lyrics-check.wav");int samples=8000*20;
+        java.nio.ByteBuffer wav=java.nio.ByteBuffer.allocate(44+samples*2).order(java.nio.ByteOrder.LITTLE_ENDIAN);wav.put("RIFF".getBytes("US-ASCII")).putInt(36+samples*2).put("WAVEfmt ".getBytes("US-ASCII")).putInt(16).putShort((short)1).putShort((short)1).putInt(8000).putInt(16000).putShort((short)2).putShort((short)16).put("data".getBytes("US-ASCII")).putInt(samples*2);java.nio.file.Files.write(fixture.toPath(),wav.array());
+        Track track=Track.fromFile(fixture);boolean oldLyrics=store.flag("lyrics",true),oldFade=store.flag("fade",false);String oldMode=service.mode();
+        try{
+            StringBuilder lrc=new StringBuilder();for(int i=0;i<20;i++)lrc.append(String.format(Locale.ROOT,"[00:%02d.00]Line %d\n",i,i));store.put("lyrics:"+track.uri,lrc.toString());store.flag("lyrics",true,true);store.flag("fade",false,true);
+            runOnMainSync(()->{service.mode("顺序播放");service.play(Collections.singletonList(track),0);});await(()->service.ready&&service.playing(),5000);invoke(activity,"tab",new Class[]{String.class},"正在播放");
+            LyricsView view=(LyricsView)field(activity,"lyricsView");check(view!=null,"Lyrics viewport missing");check(view.getBackground()==null,"Lyrics still have a card background");await(()->(int)field(view,"activeIndex")>=2,4000);check(view.getScrollY()>0,"Playback did not scroll lyrics");check(new android.graphics.Rect(0,0,view.getWidth(),view.getHeight()).equals(view.getClipBounds()),"Lyrics viewport must clip overflowing text");
+            runOnMainSync(()->{service.pause();service.seek(12000);});await(()->(int)field(view,"activeIndex")==12,3000);Thread.sleep(400);int position=view.getScrollY();check(position>200,"Seek did not center later lyrics");
+            ArrayList<?> rows=(ArrayList<?>)field(view,"rows");check(((android.widget.TextView)rows.get(12)).isSelected()&&!((android.widget.TextView)rows.get(2)).isSelected(),"Highlight not moved");check(Math.abs(((android.widget.TextView)rows.get(12)).getScaleX()-1f)<.01f&&Math.abs(((android.widget.TextView)rows.get(2)).getScaleX()-1f)<.01f,"Lyrics must not scale beyond measured bounds");Thread.sleep(800);check(view.getScrollY()==position,"Paused lyrics moved");
+            runOnMainSync(()->service.seek(1000));await(()->(int)field(view,"activeIndex")==1&&view.getScrollY()<position,3000);
+            store.put("lyrics:"+track.uri,"Plain lyrics\nSecond line");runOnMainSync(()->{try{Field f=MainActivity.class.getDeclaredField("lyricsTrack");f.setAccessible(true);f.set(activity,"");}catch(Exception e){throw new RuntimeException(e);}});invoke(activity,"render",new Class[]{});
+            LyricsView plain=(LyricsView)field(activity,"lyricsView");check(((ArrayList<?>)field(plain,"rows")).isEmpty(),"Plain text got timed rows");
+            store.put("lyrics:"+track.uri,"");runOnMainSync(()->{try{Field f=MainActivity.class.getDeclaredField("lyricsTrack");f.setAccessible(true);f.set(activity,"");}catch(Exception e){throw new RuntimeException(e);}});invoke(activity,"render",new Class[]{});check(field(activity,"lyricsView")==null,"Clearing lyrics left stale viewport");
+        }finally{runOnMainSync(()->{service.removeTrack(track.uri);service.mode(oldMode);});store.prefs.edit().remove("lyrics:"+track.uri).apply();store.flag("lyrics",oldLyrics,true);store.flag("fade",oldFade,true);fixture.delete();}
+    }
     private void gatherText(android.view.View view,List<String> out){if(view instanceof android.widget.TextView)out.add(((android.widget.TextView)view).getText().toString());if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)gatherText(group.getChildAt(i),out);}}
     private ArrayList<String> visibleTexts()throws Exception{ArrayList<String> out=new ArrayList<>();runOnMainSync(()->{try{gatherText((android.view.View)field(activity,"root"),out);}catch(Exception e){throw new RuntimeException(e);}});return out;}
     private void languageChecks(PlaybackService service,Track track)throws Exception{
