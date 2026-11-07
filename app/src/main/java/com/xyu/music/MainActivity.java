@@ -472,7 +472,7 @@ public class MainActivity extends Activity {
         list(body,selected);
     }
     private void player(){PlaybackService p=playerService();Track t=p==null?null:p.current();if(t==null){observed="";gap(body,24);body.addView(title(I18n.t("还没有正在播放的歌曲"),20));gap(body,12);body.addView(text(I18n.t("从音乐库选择歌曲，开始聆听。"),14,MUTED));gap(body,20);body.addView(button(I18n.t("♫ 前往音乐库"),()->tab("音乐库")));return;}observed=t.uri;
-        int width=getResources().getDisplayMetrics().widthPixels-dp(64);View cover=art(t);LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,Math.min(width,dp(305)));artParams.setMargins(dp(12),dp(8),dp(12),dp(20));body.addView(cover,artParams);
+        int width=getResources().getDisplayMetrics().widthPixels-dp(64);View cover=art(t);LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,Math.min(width,dp(305)));artParams.setMargins(dp(12),0,dp(12),dp(20));body.addView(cover,artParams);
         LinearLayout heading=row();LinearLayout info=column();TextView name=rawTitle(t.title,23);name.setMaxLines(2);info.addView(name);info.addView(rawText(t.artist,14,MUTED));heading.addView(info,new LinearLayout.LayoutParams(0,-2,1));heading.addView(icon(I18n.t("喜欢"),store.liked(t.uri)?"♥":"♡",()->{store.like(t.uri);render();}));heading.addView(icon(I18n.t("更多"),"⋮",()->trackMenu(t)));body.addView(heading);gap(body,12);
         wave=new PlaybackWaveView(this,ACCENT);wave.setPlaybackState(p.playing(),p.position());body.addView(wave,new LinearLayout.LayoutParams(-1,dp(40)));
         boolean audioAllowed=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;

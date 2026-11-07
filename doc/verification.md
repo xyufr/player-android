@@ -263,3 +263,7 @@ adb shell am instrument -w com.xyu.music.test/com.xyu.music.FeatureChecks
 - Android 16 专用模拟器集成测试通过：下载响应与 ZIP 条目、恢复音频字节一致、设置恢复、重复恢复不增加文件、错误 token、跨站 Origin、路径穿越、HTTP body 截断、暂存目录清理。
 - 测试入口：`adb shell am instrument -w -e webBackup true com.xyu.music.test/com.xyu.music.FeatureChecks`。
 - 大于 2 GB 的真实备份、低存储设备及真实 Wi-Fi 长时间传输尚未实测。
+
+## 通知栏返回原页面
+
+Android 16 模拟器执行 `am instrument -w -e notificationReturn true com.xyu.music.test/com.xyu.music.FeatureChecks` 通过：点击通知复用已有主页面，停留在设置页时不返回首页；已打开的歌曲编辑页面及未保存文本保留。构建与 Lint 通过。

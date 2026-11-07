@@ -15,7 +15,7 @@ public class FeatureChecks extends Instrumentation {
     private MainActivity activity;
     private MusicStore store;
     private boolean copyOnly,deleteOnly,sortOnly,heroOnly,languageOnly,lyricsOnly;
-    private boolean playlistOrderOnly,webBackupOnly;
+    private boolean playlistOrderOnly,webBackupOnly,notificationReturnOnly;
     private boolean waveformOnly, artworkOnly, editorOnly, uploadOnly;
     private interface Check {boolean run()throws Exception;}
     private void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
@@ -23,13 +23,15 @@ public class FeatureChecks extends Instrumentation {
     private Object field(Object target,String name)throws Exception{Class<?> type=target.getClass();while(type!=null){try{Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(target);}catch(NoSuchFieldException e){type=type.getSuperclass();}}throw new NoSuchFieldException(name);}
     private void invoke(Object target,String name,Class<?>[] types,Object... args){runOnMainSync(()->{try{Method m=target.getClass().getDeclaredMethod(name,types);m.setAccessible(true);m.invoke(target,args);}catch(Exception e){throw new RuntimeException(e);}});}
     private void report(String message){Bundle b=new Bundle();b.putString("stream","PASS: "+message+"\n");sendStatus(0,b);}
-    @Override public void onCreate(Bundle args){super.onCreate(args);webBackupOnly=args!=null&&"true".equals(args.getString("webBackup"));playlistOrderOnly=args!=null&&"true".equals(args.getString("playlistOrder"));lyricsOnly=args!=null&&"true".equals(args.getString("lyrics"));languageOnly=args!=null&&"true".equals(args.getString("language"));heroOnly=args!=null&&"true".equals(args.getString("hero"));sortOnly=args!=null&&"true".equals(args.getString("sort"));deleteOnly=args!=null&&"true".equals(args.getString("delete"));copyOnly=args!=null&&"true".equals(args.getString("copy"));uploadOnly=args!=null&&"true".equals(args.getString("uploadName"));editorOnly=args!=null&&"true".equals(args.getString("editor"));artworkOnly=args!=null&&"true".equals(args.getString("artwork"));waveformOnly=args!=null&&"true".equals(args.getString("waveform"));start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);notificationReturnOnly=args!=null&&"true".equals(args.getString("notificationReturn"));webBackupOnly=args!=null&&"true".equals(args.getString("webBackup"));playlistOrderOnly=args!=null&&"true".equals(args.getString("playlistOrder"));lyricsOnly=args!=null&&"true".equals(args.getString("lyrics"));languageOnly=args!=null&&"true".equals(args.getString("language"));heroOnly=args!=null&&"true".equals(args.getString("hero"));sortOnly=args!=null&&"true".equals(args.getString("sort"));deleteOnly=args!=null&&"true".equals(args.getString("delete"));copyOnly=args!=null&&"true".equals(args.getString("copy"));uploadOnly=args!=null&&"true".equals(args.getString("uploadName"));editorOnly=args!=null&&"true".equals(args.getString("editor"));artworkOnly=args!=null&&"true".equals(args.getString("artwork"));waveformOnly=args!=null&&"true".equals(args.getString("waveform"));start();}
     @Override public void onStart(){Bundle result=new Bundle();try{
-        activity=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));store=new MusicStore(getTargetContext());
+        Intent launch=new Intent(getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);if(notificationReturnOnly)launch.setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        activity=(MainActivity)startActivitySync(launch);store=new MusicStore(getTargetContext());
         if(webBackupOnly){WebBackupChecks.run(getTargetContext());result.putString("stream","PASS: streamed ZIP download, restore, repeat restore, token/origin checks, invalid paths, truncated uploads and staging cleanup.\n");finish(Activity.RESULT_OK,result);return;}
         if(playlistOrderOnly){playlistOrderChecks();result.putString("stream","PASS: playlist ordering, favorites, bounds, persistence, rename, deletion and new playlists.\n");finish(Activity.RESULT_OK,result);return;}
         await(()->PlaybackService.instance!=null,5000);PlaybackService service=PlaybackService.instance;
         ArrayList<Track> tracks=Track.scan(getTargetContext());check(!tracks.isEmpty(),"Upload a test WAV before running these checks");Track track=tracks.get(0);
+        if(notificationReturnOnly){notificationReturnChecks(service,track);result.putString("stream","PASS: notification returns to the existing page and preserves the open editor.\n");finish(Activity.RESULT_OK,result);return;}
         if(lyricsOnly){lyricsChecks(service);result.putString("stream","PASS: timed lyrics parse, auto-scroll, current-line highlight, paused stability, forward/backward seek and untimed text.\n");finish(Activity.RESULT_OK,result);return;}
         if(languageOnly){languageChecks(service,track);result.putString("stream","PASS: English default; English/French screens and web assets; settings preserved; language persistence; notification actions; user titles unchanged.\n");finish(Activity.RESULT_OK,result);return;}
         if(heroOnly){heroChecks();result.putString("stream","PASS: featured card only selects App music with artwork, rotates without immediate repeats, plays selected song, and stops outside home.\n");finish(Activity.RESULT_OK,result);return;}
@@ -91,6 +93,23 @@ public class FeatureChecks extends Instrumentation {
         await(()->service.sleepAt==0&&!service.playing(),65000);report("sleep timer stops actual playback");
         result.putString("stream","All feature integration checks passed.\n");finish(Activity.RESULT_OK,result);
     }catch(Throwable e){result.putString("stream","FAIL: "+e+"\n");finish(Activity.RESULT_CANCELED,result);}}
+    private void notificationReturnChecks(PlaybackService service,Track track)throws Exception{
+        runOnMainSync(()->service.play(Collections.singletonList(track),0));await(service::playing,5000);
+        invoke(activity,"tab",new Class[]{String.class},"设置");
+        NotificationManager manager=getTargetContext().getSystemService(NotificationManager.class);
+        await(()->manager.getActiveNotifications().length>0,5000);
+        PendingIntent open=manager.getActiveNotifications()[0].getNotification().contentIntent;
+        getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
+        await(()->!(boolean)field(activity,"activityVisible"),5000);open.send();
+        await(()->(boolean)field(activity,"activityVisible"),5000);check("设置".equals(field(activity,"page")),"Notification reset the page");
+        ActivityMonitor monitor=addMonitor(TrackEditorActivity.class.getName(),null,false);
+        invoke(activity,"editTrack",new Class[]{Track.class},track);
+        TrackEditorActivity editor=(TrackEditorActivity)waitForMonitorWithTimeout(monitor,5000);removeMonitor(monitor);check(editor!=null,"Editor missing");
+        android.widget.EditText input=(android.widget.EditText)field(editor,"name");runOnMainSync(()->input.setText("Unsaved notification return check"));
+        getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);waitForIdleSync();open.send();
+        await(()->editor.hasWindowFocus(),5000);check("Unsaved notification return check".contentEquals(input.getText()),"Editor draft lost");
+        runOnMainSync(()->{editor.finish();service.pause();});
+    }
     private void playlistOrderChecks()throws Exception{
         String original=store.value("playlists","{}"),savedOrder=store.value("playlistOrder",null),savedFavorites=store.value("favorites",null);
         try{
@@ -149,7 +168,7 @@ public class FeatureChecks extends Instrumentation {
             runOnMainSync(()->{service.mode("顺序播放");service.play(Collections.singletonList(track),0);});await(()->service.ready&&service.playing(),5000);invoke(activity,"tab",new Class[]{String.class},"正在播放");
             LyricsView view=(LyricsView)field(activity,"lyricsView");check(view!=null,"Lyrics viewport missing");check(view.getBackground()==null,"Lyrics still have a card background");await(()->(int)field(view,"activeIndex")>=2,4000);check(view.getScrollY()>0,"Playback did not scroll lyrics");check(new android.graphics.Rect(0,0,view.getWidth(),view.getHeight()).equals(view.getClipBounds()),"Lyrics viewport must clip overflowing text");
             runOnMainSync(()->{service.pause();service.seek(12000);});await(()->(int)field(view,"activeIndex")==12,3000);Thread.sleep(400);int position=view.getScrollY();check(position>200,"Seek did not center later lyrics");
-            ArrayList<?> rows=(ArrayList<?>)field(view,"rows");check(((android.widget.TextView)rows.get(12)).isSelected()&&!((android.widget.TextView)rows.get(2)).isSelected(),"Highlight not moved");check(Math.abs(((android.widget.TextView)rows.get(12)).getScaleX()-1f)<.01f&&Math.abs(((android.widget.TextView)rows.get(2)).getScaleX()-1f)<.01f,"Lyrics must not scale beyond measured bounds");Thread.sleep(800);check(view.getScrollY()==position,"Paused lyrics moved");
+            ArrayList<?> rows=(ArrayList<?>)field(view,"rows");android.view.View currentLine=(android.view.View)rows.get(12);int target=view.getHeight()/2-Math.round(52*view.getResources().getDisplayMetrics().density);check(Math.abs(currentLine.getTop()+currentLine.getHeight()/2-view.getScrollY()-target)<=2,"Current lyric was not lifted by one row");check(((android.widget.TextView)rows.get(12)).isSelected()&&!((android.widget.TextView)rows.get(2)).isSelected(),"Highlight not moved");check(Math.abs(((android.widget.TextView)rows.get(12)).getScaleX()-1f)<.01f&&Math.abs(((android.widget.TextView)rows.get(2)).getScaleX()-1f)<.01f,"Lyrics must not scale beyond measured bounds");Thread.sleep(800);check(view.getScrollY()==position,"Paused lyrics moved");
             runOnMainSync(()->service.seek(1000));await(()->(int)field(view,"activeIndex")==1&&view.getScrollY()<position,3000);
             store.put("lyrics:"+track.uri,"Plain lyrics\nSecond line");runOnMainSync(()->{try{Field f=MainActivity.class.getDeclaredField("lyricsTrack");f.setAccessible(true);f.set(activity,"");}catch(Exception e){throw new RuntimeException(e);}});invoke(activity,"render",new Class[]{});
             LyricsView plain=(LyricsView)field(activity,"lyricsView");check(((ArrayList<?>)field(plain,"rows")).isEmpty(),"Plain text got timed rows");
