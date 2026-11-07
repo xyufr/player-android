@@ -102,6 +102,25 @@ public class FeatureChecks extends Instrumentation {
         getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         await(()->!(boolean)field(activity,"activityVisible"),5000);open.send();
         await(()->(boolean)field(activity,"activityVisible"),5000);check("设置".equals(field(activity,"page")),"Notification reset the page");
+        android.media.session.MediaSession session=(android.media.session.MediaSession)field(service,"session");
+        PendingIntent miniOpen=session.getController().getSessionActivity();
+        check(miniOpen!=null&&miniOpen.equals(open),"Mini player and notification must share the return intent");
+        String playlist="Notification return check";store.playlist(playlist,Collections.singletonList(track.uri));
+        try{
+            invoke(activity,"tab",new Class[]{String.class},"播放列表");
+            runOnMainSync(()->{try{Field f=MainActivity.class.getDeclaredField("playlistName");f.setAccessible(true);f.set(activity,playlist);}catch(Exception e){throw new RuntimeException(e);}});
+            invoke(activity,"go",new Class[]{String.class},"歌单详情");
+            getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
+            await(()->!(boolean)field(activity,"activityVisible"),5000);miniOpen.send();
+            await(()->(boolean)field(activity,"activityVisible"),5000);
+            check("歌单详情".equals(field(activity,"page"))&&playlist.equals(field(activity,"playlistName")),"Mini player lost playlist detail");
+            ActivityMonitor recreated=addMonitor(MainActivity.class.getName(),null,false);
+            runOnMainSync(()->activity.recreate());
+            MainActivity restored=(MainActivity)waitForMonitorWithTimeout(recreated,5000);removeMonitor(recreated);
+            check(restored!=null,"Activity recreation missing");activity=restored;waitForIdleSync();
+            check("歌单详情".equals(field(activity,"page"))&&playlist.equals(field(activity,"playlistName")),"Recreation lost playlist detail");
+            invoke(activity,"back",new Class[]{});check("播放列表".equals(field(activity,"page")),"Recreation lost back navigation");
+        }finally{store.deletePlaylist(playlist);}
         ActivityMonitor monitor=addMonitor(TrackEditorActivity.class.getName(),null,false);
         invoke(activity,"editTrack",new Class[]{Track.class},track);
         TrackEditorActivity editor=(TrackEditorActivity)waitForMonitorWithTimeout(monitor,5000);removeMonitor(monitor);check(editor!=null,"Editor missing");

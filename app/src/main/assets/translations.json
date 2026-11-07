@@ -1,4 +1,5 @@
 {
+  "退出应用": {"en": "Exit app", "fr": "Quitter l’application"},
   "播放列表图标": {"en": "Playlist icon", "fr": "Icône de playlist"},
   "选择图标图片": {"en": "Choose icon image", "fr": "Choisir une image"},
   "系统播放列表图标不可修改": {"en": "Built-in playlist icons cannot be changed", "fr": "Les icônes des playlists intégrées ne sont pas modifiables"},

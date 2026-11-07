@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams dotsParams=new FrameLayout.LayoutParams(-2,dp(32),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);dotsParams.bottomMargin=dp(2);hero.addView(heroDots,dotsParams);updateHeroDots();
     }
     private final Runnable pulse=new Runnable(){public void run(){PlaybackService p=PlaybackService.instance;if(p!=null){Track t=p.current();if(wave!=null&&activityVisible){wave.setPlaybackState(p.playing(),p.position());if(waveStatus!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){setText(waveStatus,wave.captureStatus());waveStatus.setVisibility(wave.captureStatus().isEmpty()?View.GONE:View.VISIBLE);}}setText(playButton,p.playing()?"Ⅱ":"▶");if(seek!=null&&p.ready&&!dragging){seek.setMax((int)t.duration);seek.setProgress(p.position());setText(elapsed,Track.time(p.position()));}if(page.equals("正在播放")&&t!=null&&!observed.equals(t.uri)){render();}if(lyricsView!=null&&t!=null&&activityVisible)lyricsView.position(p.position(),p.playing());}handler.postDelayed(this,250);}};
-    @Override public void onCreate(Bundle saved){super.onCreate(saved);store=new MusicStore(this);store.initialize(this);page=store.flag("welcomed",false)?"首页":"欢迎";startService(new Intent(this,PlaybackService.class));render();scan();handler.post(pulse);if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);}
+    @Override public void onCreate(Bundle saved){super.onCreate(saved);store=new MusicStore(this);store.initialize(this);page=store.flag("welcomed",false)?"首页":"欢迎";restoreNavigation(saved);startService(new Intent(this,PlaybackService.class));render();scan();handler.post(pulse);if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);}
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private void setText(TextView v,String text){if(v!=null&&!text.contentEquals(v.getText()))v.setText(text);}
     private PlaybackService playerService(){return PlaybackService.instance;}
@@ -128,6 +128,24 @@ public class MainActivity extends Activity {
     private TextView title(String s,int size){TextView t=text(s,size,WHITE);t.setTypeface(null,Typeface.BOLD);return t;}
     private TextView button(String s,Runnable action){TextView t=text(s,14,0xFFF8F3FF);t.setGravity(Gravity.CENTER);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setMinHeight(dp(46));t.setBackground(gradient(ACCENT,SECOND,14));t.setElevation(dp(2));t.setOnClickListener(v->action.run());return t;}
     private TextView icon(String label,String glyph,Runnable action){TextView t=text(glyph,24,WHITE);t.setGravity(Gravity.CENTER);t.setMinWidth(dp(46));t.setMinHeight(dp(46));t.setContentDescription(I18n.t(label));t.setOnClickListener(v->action.run());return t;}
+    @Override protected void onSaveInstanceState(Bundle out){
+        rememberListScroll();
+        out.putString("page",page);out.putString("category",category);out.putString("detailTitle",detailTitle);
+        out.putString("detailCategory",detailCategory);out.putBoolean("detailIsFolder",detailIsFolder);
+        out.putString("playlistName",playlistName);out.putString("query",query);out.putBoolean("lyricsVisible",lyricsVisible);
+        out.putStringArrayList("navigationBack",new ArrayList<>(back));
+        Bundle scroll=new Bundle();for(Map.Entry<String,Integer> entry:listScrollPositions.entrySet())scroll.putInt(entry.getKey(),entry.getValue());
+        out.putBundle("listScrollPositions",scroll);super.onSaveInstanceState(out);
+    }
+    private void restoreNavigation(Bundle saved){
+        if(saved==null)return;
+        page=saved.getString("page",page);category=saved.getString("category",category);
+        detailTitle=saved.getString("detailTitle",detailTitle);detailCategory=saved.getString("detailCategory",detailCategory);
+        detailIsFolder=saved.getBoolean("detailIsFolder");playlistName=saved.getString("playlistName",playlistName);
+        query=saved.getString("query",query);lyricsVisible=saved.getBoolean("lyricsVisible");
+        ArrayList<String> history=saved.getStringArrayList("navigationBack");if(history!=null)back.addAll(history);
+        Bundle scroll=saved.getBundle("listScrollPositions");if(scroll!=null)for(String key:scroll.keySet())listScrollPositions.put(key,scroll.getInt(key));
+    }
     private void go(String next){if(!page.equals(next))back.push(page);page=next;render();}
     private void tab(String next){back.clear();page=next;query="";render();}
     private void back(){if(!back.isEmpty()){page=back.pop();render();}else if(!page.equals("首页")&&!page.equals("欢迎"))tab("首页");else finish();}
@@ -188,7 +206,13 @@ public class MainActivity extends Activity {
         if(mainPage())navigation();
         restoreListScroll(scroll);
     }
-    private void menu(){String[] items={"首页","音乐库","播放列表","最近播放","我喜欢","上传音乐（Web）","均衡器","播放设置","主题","设置"};new BottomSheetDialog.Builder(this).setTitle("XYU Music").setItems(I18n.labels(items),(d,i)->go(items[i])).show();}
+    private void menu(){String[] items={"首页","音乐库","播放列表","最近播放","我喜欢","上传音乐（Web）","均衡器","播放设置","主题","设置","退出应用"};int[] icons={R.drawable.ic_nav_home,R.drawable.ic_library,R.drawable.ic_nav_playlists,R.drawable.ic_menu_recent,R.drawable.ic_playlist_favorite,R.drawable.ic_menu_upload,R.drawable.ic_menu_equalizer,R.drawable.ic_menu_playback,R.drawable.ic_menu_theme,R.drawable.ic_nav_settings,R.drawable.ic_menu_exit};new BottomSheetDialog.Builder(this).setTitle("XYU Music").setItemIcons(icons).setItems(I18n.labels(items),(d,i)->{if(items[i].equals("退出应用"))exitApp();else go(items[i]);}).show();}
+    private void exitApp(){
+        activityVisible=false;handler.removeCallbacks(pulse);stopHomeHero();stopUpload();
+        PlaybackService service=playerService();if(service!=null)service.closePlayback();
+        else stopService(new Intent(this,PlaybackService.class));
+        finishAndRemoveTask();
+    }
     private void welcome(){LinearLayout content=column();content.setGravity(Gravity.CENTER);root.addView(content,new LinearLayout.LayoutParams(-1,0,1));WelcomeArt art=new WelcomeArt();content.addView(art,new LinearLayout.LayoutParams(-1,dp(220)));gap(content,24);TextView brand=title("XYU Music",34);brand.setTypeface(null,Typeface.BOLD_ITALIC);brand.setGravity(Gravity.CENTER);content.addView(brand);gap(content,12);TextView tagline=text(I18n.t("你的专属音乐播放器"),16,MUTED);tagline.setGravity(Gravity.CENTER);content.addView(tagline);gap(content,50);root.addView(button(I18n.t("开始使用 →"),()->{store.flag("welcomed",true,true);tab("首页");}));gap(root,12);TextView restore=button(I18n.t("已有数据恢复"),this::webBackup);surface(restore,18);root.addView(restore);gap(root,30);}
     private void home(){FrameLayout hero=new FrameLayout(this);hero.setBackground(gradient(SECOND,BG,20));hero.setClipToOutline(true);hero.setElevation(dp(4));hero.addView(new Art(2,true),new FrameLayout.LayoutParams(-1,dp(170)));LinearLayout copy=column();copy.setPadding(dp(20),dp(42),dp(20),dp(20));copy.addView(title(I18n.t("我的音乐"),25));gap(copy,8);copy.addView(text(I18n.t("播放本地音乐"),14,WHITE));hero.addView(copy);hero.setOnClickListener(v->go("音乐库"));homeHero=hero;body.addView(hero,new LinearLayout.LayoutParams(-1,dp(170)));addHeroControls(hero);loadHomeHero();gap(body,16);
         LinearLayout first=row();shortcut(first,"▶","最近播放",()->go("最近播放"));shortcut(first,"♡","我喜欢",()->go("我喜欢"));body.addView(first);gap(body,10);LinearLayout second=row();shortcut(second,"▤","播放列表",()->go("播放列表"));shortcut(second,"⇧",I18n.t("上传音乐\n(Web)"),()->go("上传音乐（Web）"));body.addView(second);gap(body,6);
@@ -578,7 +602,7 @@ public class MainActivity extends Activity {
         if(r==21){Uri uri=data.getData();String track=importingLyrics;if(uri==null||track.isEmpty())return;io.execute(()->{try(InputStream input=getContentResolver().openInputStream(uri)){String content=new String(readLimited(input,1024*1024),StandardCharsets.UTF_8);store.put("lyrics:"+track,content);runOnUiThread(()->{lyricsTrack="";render();toast(I18n.t("歌词已导入"));});}catch(Exception e){runOnUiThread(()->toast(I18n.t("无法读取歌词，请选择 UTF-8 LRC/TXT，最大 1 MB")));}});return;}
         if(r!=20)return;ArrayList<Uri> uris=new ArrayList<>();if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount();i++)uris.add(data.getClipData().getItemAt(i).getUri());}else if(data.getData()!=null)uris.add(data.getData());toast(I18n.t("正在导入音乐…"));io.execute(()->{int count=0;for(Uri uri:uris){File temp=null;try{String name="music";try(android.database.Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())name=c.getString(0);}name=name.replaceAll("[\\\\/]","_");if(name.length()>150)name=name.substring(name.length()-150);temp=new File(Track.directory(this),UUID.randomUUID()+".part");try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){if(in==null)throw new IOException();byte[] buf=new byte[65536];long total=0;for(int n;(n=in.read(buf))!=-1;){total+=n;if(total>300L*1024*1024)throw new IOException();out.write(buf,0,n);}}Track.fromFile(temp);if(!temp.renameTo(new File(Track.directory(this),UUID.randomUUID()+"_"+name)))throw new IOException();count++;}catch(Exception ignored){}finally{if(temp!=null)temp.delete();}}int success=count;runOnUiThread(()->{toast(I18n.t("已导入 ")+success+I18n.t(" 首")+(success<uris.size()?I18n.t("；部分文件无效或超过 300 MB"):I18n.t("，保存在 App 音乐文件夹")));scan();});});}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
-    @Override protected void onStop(){rememberListScroll();stopPlaylistDrag();stopHomeHero();activityVisible=false;if(wave!=null)wave.setPlaybackState(false,playerService()==null?0:playerService().position());super.onStop();stopUpload();if(store!=null&&!store.flag("background",true)&&playerService()!=null)playerService().pause();}
+    @Override protected void onStop(){rememberListScroll();stopPlaylistDrag();stopHomeHero();activityVisible=false;if(wave!=null)wave.setPlaybackState(false,playerService()==null?0:playerService().position());super.onStop();stopUpload();if(!isFinishing()&&store!=null&&!store.flag("background",true)&&playerService()!=null)playerService().pause();}
     @Override protected void onResume(){super.onResume();if(PlaybackService.instance==null)startService(new Intent(this,PlaybackService.class));activityVisible=true;if(root!=null)render();}
     @Override protected void onDestroy(){stopPlaylistDrag();stopHomeHero();handler.removeCallbacks(pulse);stopUpload();io.shutdown();super.onDestroy();}
     // Modern devices use OnBackInvokedCallback; this override only supports Android 8–12.

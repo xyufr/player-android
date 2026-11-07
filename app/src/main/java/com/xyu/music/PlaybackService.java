@@ -46,7 +46,7 @@ public class PlaybackService extends Service {
             else if(f==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)volume(.2f);
             else{boolean was=playing();pause();resumeOnFocus=was&&f==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT;}
         }).build();
-        session=new MediaSession(this,"XYU Music");session.setCallback(new MediaSession.Callback(){public void onStop(){closePlayback();}public void onCustomAction(String action,Bundle extras){if(ACTION_CLOSE.equals(action))closePlayback();else if(ACTION_REPEAT.equals(action))toggleRepeat();}public void onPlay(){resume();}public void onPause(){pause();}public void onSkipToNext(){next(1);}public void onSkipToPrevious(){next(-1);}public void onSeekTo(long p){seek((int)p);}});
+        session=new MediaSession(this,"XYU Music");session.setSessionActivity(openAppIntent());session.setCallback(new MediaSession.Callback(){public void onStop(){closePlayback();}public void onCustomAction(String action,Bundle extras){if(ACTION_CLOSE.equals(action))closePlayback();else if(ACTION_REPEAT.equals(action))toggleRepeat();}public void onPlay(){resume();}public void onPause(){pause();}public void onSkipToNext(){next(1);}public void onSkipToPrevious(){next(-1);}public void onSeekTo(long p){seek((int)p);}});
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("playback",I18n.t("音乐播放"),NotificationManager.IMPORTANCE_LOW));
         if(Build.VERSION.SDK_INT>=33)registerReceiver(noisy,new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),Context.RECEIVER_NOT_EXPORTED);else registerReceiver(noisy,new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
     }
@@ -100,7 +100,7 @@ public class PlaybackService extends Service {
     public void next(int step){if(queue.isEmpty())return;index=mode().equals("随机播放")&&queue.size()>1?(index+1+new Random().nextInt(queue.size()-1))%queue.size():(index+step+queue.size())%queue.size();load();}
     public void toggle(){if(playing()){int seconds=fadeSeconds();if(seconds>0)fadeTo(0,seconds,this::pause);else pause();}else resume();}
     public void pause(){resumeOnFocus=false;cancelFade();if(playing())player.pause();update();stopForeground(false);audio.abandonAudioFocusRequest(focus);}
-    private void closePlayback(){
+    void closePlayback(){
         handler.removeCallbacksAndMessages(null);fade=null;sleepAt=0;resumeOnFocus=false;
         if(playing())player.pause();
         ready=false;
@@ -148,6 +148,9 @@ public class PlaybackService extends Service {
         }
         return notificationArtwork;
     }
+    private PendingIntent openAppIntent(){
+        return PendingIntent.getActivity(this,0,Intent.makeMainActivity(new ComponentName(this,MainActivity.class)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    }
     private PendingIntent action(String a){return PendingIntent.getForegroundService(this,a.hashCode(),new Intent(this,PlaybackService.class).setAction(a),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);}
     private boolean samsungActionLayout(){return Build.VERSION.SDK_INT>=33&&"samsung".equalsIgnoreCase(Build.MANUFACTURER);}
     // One UI puts overflow #1 on the far left and #2 on the far right.
@@ -162,7 +165,7 @@ public class PlaybackService extends Service {
         session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,t.title).putString(MediaMetadata.METADATA_KEY_ARTIST,t.artist).putLong(MediaMetadata.METADATA_KEY_DURATION,t.duration).putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,notificationArtwork()).putBitmap(MediaMetadata.METADATA_KEY_ART,notificationArtwork()).putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON,notificationArtwork()).build());
         session.setPlaybackState(notificationPlaybackState(samsungActionLayout()));
         // Launcher semantics bring the existing task (including an open editor) to the front.
-        Notification.Builder b=new Notification.Builder(this,"playback").setSmallIcon(R.drawable.ic_notification_music).setLargeIcon(notificationArtwork()).setContentTitle(t.title).setContentText(t.artist).setContentIntent(PendingIntent.getActivity(this,0,Intent.makeMainActivity(new ComponentName(this,MainActivity.class)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).setOnlyAlertOnce(true);
+        Notification.Builder b=new Notification.Builder(this,"playback").setSmallIcon(R.drawable.ic_notification_music).setLargeIcon(notificationArtwork()).setContentTitle(t.title).setContentText(t.artist).setContentIntent(openAppIntent()).setOnlyAlertOnce(true);
         if(lock)b.addAction(android.R.drawable.ic_media_previous,I18n.t("上一首"),action("previous")).addAction(playing()?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,playing()?I18n.t("暂停"):I18n.t("播放"),action("toggle")).addAction(android.R.drawable.ic_media_next,I18n.t("下一首"),action("next")).addAction(R.drawable.ic_close,I18n.t("关闭"),action(ACTION_CLOSE)).setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(1,2,3));
         if(promote||playing())startForeground(1,b.build());else getSystemService(NotificationManager.class).notify(1,b.build());
     }

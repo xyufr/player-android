@@ -267,3 +267,7 @@ adb shell am instrument -w com.xyu.music.test/com.xyu.music.FeatureChecks
 ## 通知栏返回原页面
 
 Android 16 模拟器执行 `am instrument -w -e notificationReturn true com.xyu.music.test/com.xyu.music.FeatureChecks` 通过：点击通知复用已有主页面，停留在设置页时不返回首页；已打开的歌曲编辑页面及未保存文本保留。构建与 Lint 通过。
+
+### 系统 mini 播放器与歌单详情返回
+
+Android 16 模拟器再次执行 `am instrument -w -e notificationReturn true com.xyu.music.test/com.xyu.music.FeatureChecks` 通过：媒体会话和通知使用相同的返回 PendingIntent；进入歌单详情、退到桌面后调用媒体会话返回入口，仍显示原歌单；Activity 重建后保留歌单名称及返回播放列表的导航记录；编辑页未保存文本保留。构建与 Lint 通过。实体设备的系统 mini 播放器点击仍需验证。

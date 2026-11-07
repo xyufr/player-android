@@ -42,6 +42,11 @@ final class BottomSheetDialog extends Dialog {
                 if(builder.checked!=null){CheckBox check=new CheckBox(getContext());check.setButtonTintList(tints());check.setChecked(builder.checked[i]);check.setOnCheckedChangeListener((v,on)->{builder.checked[index]=on;if(builder.multi!=null)builder.multi.onClick(this,index,on);});item=check;}
                 else if(builder.single){RadioButton radio=new RadioButton(getContext());radio.setButtonTintList(tints());radio.setChecked(i==builder.selected);radios.add(radio);radio.setOnClickListener(v->{for(int j=0;j<radios.size();j++)radios.get(j).setChecked(j==index);if(builder.itemClick!=null)builder.itemClick.onClick(this,index);});item=radio;}
                 else{item=text(builder.items[i],15,WHITE);item.setOnClickListener(v->{dismiss();if(builder.itemClick!=null)builder.itemClick.onClick(this,index);});}
+                if(builder.itemIcons!=null&&i<builder.itemIcons.length){
+                    android.graphics.drawable.Drawable glyph=getContext().getDrawable(builder.itemIcons[i]).mutate();
+                    glyph.setTint(MUTED);glyph.setBounds(0,0,dp(22),dp(22));
+                    item.setCompoundDrawablesRelative(glyph,null,null,null);item.setCompoundDrawablePadding(dp(16));
+                }
                 item.setText(builder.items[i]);item.setTextSize(15);item.setTextColor(WHITE);item.setMinHeight(dp(52));item.setPadding(dp(12),dp(10),dp(12),dp(10));item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(ripple());content.addView(item,new LinearLayout.LayoutParams(-1,-2));
             }
         }
@@ -73,6 +78,7 @@ final class BottomSheetDialog extends Dialog {
     @Override public void show(){configureWindow(this);super.show();sizeWindow(this);}
     static final class Builder {
         final Context context;CharSequence title="",message;View custom;CharSequence[] items;boolean[] checked;boolean single;int selected=-1;
+        int[] itemIcons;
         DialogInterface.OnClickListener itemClick;DialogInterface.OnMultiChoiceClickListener multi;
         final Map<Integer,CharSequence> buttonLabels=new HashMap<>();final Map<Integer,DialogInterface.OnClickListener> buttonActions=new HashMap<>();
         Builder(Context context){this.context=context;}
@@ -80,6 +86,7 @@ final class BottomSheetDialog extends Dialog {
         Builder setMessage(CharSequence value){message=value;return this;}
         Builder setView(View value){custom=value;return this;}
         Builder setItems(CharSequence[] values,DialogInterface.OnClickListener callback){items=values;itemClick=callback;return this;}
+        Builder setItemIcons(int[] icons){itemIcons=icons;return this;}
         Builder setSingleChoiceItems(CharSequence[] values,int index,DialogInterface.OnClickListener callback){items=values;selected=index;single=true;itemClick=callback;return this;}
         Builder setMultiChoiceItems(CharSequence[] values,boolean[] states,DialogInterface.OnMultiChoiceClickListener callback){items=values;checked=states;multi=callback;return this;}
         private Builder button(int which,CharSequence label,DialogInterface.OnClickListener callback){buttonLabels.put(which,label);buttonActions.put(which,callback);return this;}
