@@ -12,6 +12,6 @@ for language in ('en','fr'):
     head=re.sub(r'>([^<>]*[\u4e00-\u9fff][^<>]*)<',lambda m:'>'+html.escape(translate(m[1]))+'<',head)
     head=re.sub(r'="([^"<>]*[\u4e00-\u9fff][^"<>]*)"',lambda m:'="'+html.escape(translate(m[1]),quote=True)+'"',head)
     head=head.replace('lang="zh-CN"',f'lang="{language}"')
-    script=re.sub(r"'(?:[^'\\]|\\.)*'",lambda m:json.dumps(translate(m[0][1:-1]),ensure_ascii=False) if re.search('[\u4e00-\u9fff]',m[0]) else m[0],script)
+    script=re.sub(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"",lambda m:json.dumps(translate(m[0][1:-1]),ensure_ascii=False) if re.search('[\u4e00-\u9fff]',m[0]) else m[0],script)
     (assets/f'upload-{language}.html').write_text(head+'<script>'+script)
 print('Generated English and French upload pages')

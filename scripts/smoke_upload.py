@@ -1,5 +1,5 @@
 """Exercise a running receiver via adb forward tcp:18080 tcp:8080.
-Usage: python3 scripts/smoke_upload.py 'http://127.0.0.1:18080/12345'
+Usage: python3 scripts/smoke_upload.py 'http://127.0.0.1:18080/1234'
 """
 import io
 import math

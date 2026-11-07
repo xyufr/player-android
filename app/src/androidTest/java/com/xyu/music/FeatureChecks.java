@@ -15,7 +15,7 @@ public class FeatureChecks extends Instrumentation {
     private MainActivity activity;
     private MusicStore store;
     private boolean copyOnly,deleteOnly,sortOnly,heroOnly,languageOnly,lyricsOnly;
-    private boolean playlistOrderOnly;
+    private boolean playlistOrderOnly,webBackupOnly;
     private boolean waveformOnly, artworkOnly, editorOnly, uploadOnly;
     private interface Check {boolean run()throws Exception;}
     private void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
@@ -23,9 +23,10 @@ public class FeatureChecks extends Instrumentation {
     private Object field(Object target,String name)throws Exception{Class<?> type=target.getClass();while(type!=null){try{Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(target);}catch(NoSuchFieldException e){type=type.getSuperclass();}}throw new NoSuchFieldException(name);}
     private void invoke(Object target,String name,Class<?>[] types,Object... args){runOnMainSync(()->{try{Method m=target.getClass().getDeclaredMethod(name,types);m.setAccessible(true);m.invoke(target,args);}catch(Exception e){throw new RuntimeException(e);}});}
     private void report(String message){Bundle b=new Bundle();b.putString("stream","PASS: "+message+"\n");sendStatus(0,b);}
-    @Override public void onCreate(Bundle args){super.onCreate(args);playlistOrderOnly=args!=null&&"true".equals(args.getString("playlistOrder"));lyricsOnly=args!=null&&"true".equals(args.getString("lyrics"));languageOnly=args!=null&&"true".equals(args.getString("language"));heroOnly=args!=null&&"true".equals(args.getString("hero"));sortOnly=args!=null&&"true".equals(args.getString("sort"));deleteOnly=args!=null&&"true".equals(args.getString("delete"));copyOnly=args!=null&&"true".equals(args.getString("copy"));uploadOnly=args!=null&&"true".equals(args.getString("uploadName"));editorOnly=args!=null&&"true".equals(args.getString("editor"));artworkOnly=args!=null&&"true".equals(args.getString("artwork"));waveformOnly=args!=null&&"true".equals(args.getString("waveform"));start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);webBackupOnly=args!=null&&"true".equals(args.getString("webBackup"));playlistOrderOnly=args!=null&&"true".equals(args.getString("playlistOrder"));lyricsOnly=args!=null&&"true".equals(args.getString("lyrics"));languageOnly=args!=null&&"true".equals(args.getString("language"));heroOnly=args!=null&&"true".equals(args.getString("hero"));sortOnly=args!=null&&"true".equals(args.getString("sort"));deleteOnly=args!=null&&"true".equals(args.getString("delete"));copyOnly=args!=null&&"true".equals(args.getString("copy"));uploadOnly=args!=null&&"true".equals(args.getString("uploadName"));editorOnly=args!=null&&"true".equals(args.getString("editor"));artworkOnly=args!=null&&"true".equals(args.getString("artwork"));waveformOnly=args!=null&&"true".equals(args.getString("waveform"));start();}
     @Override public void onStart(){Bundle result=new Bundle();try{
         activity=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));store=new MusicStore(getTargetContext());
+        if(webBackupOnly){WebBackupChecks.run(getTargetContext());result.putString("stream","PASS: streamed ZIP download, restore, repeat restore, token/origin checks, invalid paths, truncated uploads and staging cleanup.\n");finish(Activity.RESULT_OK,result);return;}
         if(playlistOrderOnly){playlistOrderChecks();result.putString("stream","PASS: playlist ordering, favorites, bounds, persistence, rename, deletion and new playlists.\n");finish(Activity.RESULT_OK,result);return;}
         await(()->PlaybackService.instance!=null,5000);PlaybackService service=PlaybackService.instance;
         ArrayList<Track> tracks=Track.scan(getTargetContext());check(!tracks.isEmpty(),"Upload a test WAV before running these checks");Track track=tracks.get(0);
@@ -82,9 +83,9 @@ public class FeatureChecks extends Instrumentation {
         runOnMainSync(service::toggle);Thread.sleep(1400);check(!service.playing(),"Fade-out did not pause");store.flag("fade",false,true);
         store.flag("eq",true,true);runOnMainSync(()->service.preset("摇滚"));check(service.bands()>0,"No equalizer on test emulator");Equalizer eq=(Equalizer)field(service,"equalizer");check(eq.getEnabled(),"Equalizer not enabled");check(eq.getBandLevel((short)0)!=0,"Preset not applied");runOnMainSync(()->service.bandLevel(0,200));check(eq.getBandLevel((short)0)==200,"Custom level not applied");report("actual fade-in/fade-out and audio-engine equalizer preset/custom gain");
         store.put("lyrics:"+track.uri,"[00:00.00]第一行\n[00:01.50]第二行");invoke(activity,"loadLyrics",new Class[]{Track.class},track);check(((ArrayList<?>)field(activity,"lyrics")).size()==2,"LRC timestamps not parsed");report("timestamped LRC parsing");
-        File archive=new File(getTargetContext().getCacheDir(),"integration-backup.zip");if(archive.exists())archive.delete();invoke(activity,"backup",new Class[]{Uri.class,boolean.class},Uri.fromFile(archive),true);
+        File archive=new File(getTargetContext().getCacheDir(),"integration-backup.zip");if(archive.exists())archive.delete();LibraryArchive.write(getTargetContext(),Uri.fromFile(archive),store.backup());
         await(()->{try(ZipFile zip=new ZipFile(archive)){return zip.getEntry("settings.json")!=null&&zip.size()>=2;}catch(IOException e){return false;}},10000);
-        store.put("theme","极夜黑");invoke(activity,"backup",new Class[]{Uri.class,boolean.class},Uri.fromFile(archive),false);
+        store.put("theme","极夜黑");LibraryArchive.read(getTargetContext(),Uri.fromFile(archive));
         await(()->!store.value("theme","").equals("极夜黑"),10000);check(Track.scan(getTargetContext()).size()==tracks.size(),"Restore duplicated music");report("ZIP backup and restore preserve preferences and music without duplicates");
         runOnMainSync(()->{service.mode("列表循环");service.resume();service.sleep(1);});check(service.sleepAt>0,"Timer not set");report("one-minute sleep timer started; waiting for actual stop");
         await(()->service.sleepAt==0&&!service.playing(),65000);report("sleep timer stops actual playback");
@@ -292,7 +293,7 @@ public class FeatureChecks extends Instrumentation {
             javax.jmdns.impl.JmDNSImpl responder=(javax.jmdns.impl.JmDNSImpl)field(field(server,"localName"),"dns");
             check(responder.isAnnounced(),"URL exposed before mDNS announcement");
             java.net.URI url=java.net.URI.create(server.url());String host=url.getHost();
-            check(host.startsWith("xyumusic")&&host.endsWith(".local"),"Invalid local hostname");check(server.token.matches("[1-9][0-9]{4}"),"Token format changed");
+            check(host.startsWith("xyumusic")&&host.endsWith(".local"),"Invalid local hostname");check(server.token.matches("[1-9][0-9]{3}"),"Token format changed");
             java.net.InetAddress ip=java.net.InetAddress.getByName(UploadServer.address());
             ByteArrayOutputStream query=new ByteArrayOutputStream();DataOutputStream dns=new DataOutputStream(query);
             dns.writeShort(1234);dns.writeShort(0);dns.writeShort(1);dns.writeShort(0);dns.writeShort(0);dns.writeShort(0);
@@ -311,7 +312,7 @@ public class FeatureChecks extends Instrumentation {
             check(resolved,"mDNS A record did not resolve");
             check(uploadRequest(ip.getHostAddress(),host,server.token).contains("200"),"Named HTTP host failed");
             check(uploadRequest(ip.getHostAddress(),host,"wrong").contains("403"),"Token protection failed");
-            report("real multicast DNS query resolves local hostname to device address; named Host header works and five-digit token remains enforced");
+            report("real multicast DNS query resolves local hostname to device address; named Host header works and four-digit token remains enforced");
         }finally{
             Object name=field(server,"localName");invoke(activity,"stopUpload",new Class[]{});
             await(()->field(name,"dns")==null&&field(name,"lock")==null,15000);

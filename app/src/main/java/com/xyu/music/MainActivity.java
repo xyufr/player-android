@@ -30,6 +30,10 @@ public class MainActivity extends Activity {
     private static final String[] THEMES={"紫色炫影","深蓝湖光","青绿渐变","玫瑰粉","日落橙","极夜黑"};
     private static final int[][] PALETTES={{0xFF0C0923,0xFFCC54FF,0xFF4D42EA,0xFF211A44},{0xFF07142B,0xFF529CFF,0xFF124BD5,0xFF12294A},{0xFF061E22,0xFF4AE3BD,0xFF168893,0xFF123738},{0xFF200D24,0xFFFF7DC7,0xFFA83A98,0xFF3C1B3D},{0xFF241016,0xFFFFAB55,0xFFDD4B58,0xFF442329},{0xFF0C0D14,0xFFBBBDE0,0xFF51556E,0xFF22232F}};
     private LinearLayout root,body;private TextView elapsed,playButton;
+    private final Map<String,Integer> listScrollPositions=new HashMap<>();
+    private ScrollView pageScroll;
+    private String renderedListKey;
+    private boolean restoringListScroll;
     private LyricsView lyricsView;
     private SeekBar seek;private MusicStore store;
     private PlaybackWaveView wave;
@@ -39,6 +43,7 @@ public class MainActivity extends Activity {
     private final android.util.LruCache<String,Bitmap> artCache=new android.util.LruCache<String,Bitmap>(12*1024*1024){protected int sizeOf(String k,Bitmap b){return b.getByteCount();}};
     private final Set<String> noArt=new HashSet<>();private final ArrayDeque<String> back=new ArrayDeque<>();
     private boolean detailIsFolder=false,copying=false;
+    private String detailCategory="文件夹";
     private ArrayList<Track> tracks=new ArrayList<>(),detailTracks=new ArrayList<>();
     private String page="首页",category="歌曲",detailTitle="",playlistName="",query="",observed="",lyricsTrack="";
     private boolean dragging=false,scanning=false,lyricsVisible=false;private UploadServer upload;
@@ -52,7 +57,7 @@ public class MainActivity extends Activity {
     private boolean heroHorizontal;
     private final Runnable heroRotation=()->rotateHomeHero();
     private void stopHomeHero(){heroGeneration++;handler.removeCallbacks(heroRotation);homeHero=null;heroDots=null;heroSlides.clear();}
-    private void scheduleHero(){handler.removeCallbacks(heroRotation);if(activityVisible&&homeHero!=null&&!heroSlides.isEmpty())handler.postDelayed(heroRotation,8000);}
+    private void scheduleHero(){handler.removeCallbacks(heroRotation);if(activityVisible&&homeHero!=null&&!heroSlides.isEmpty())handler.postDelayed(heroRotation,4000);}
     private void loadHomeHero(){
         if(!activityVisible||homeHero==null||io.isShutdown())return;
         FrameLayout hero=homeHero;int generation=++heroGeneration;ArrayList<Track> library=new ArrayList<>(tracks);
@@ -115,7 +120,7 @@ public class MainActivity extends Activity {
     private TextView title(String s,int size){TextView t=text(s,size,WHITE);t.setTypeface(null,Typeface.BOLD);return t;}
     private TextView button(String s,Runnable action){TextView t=text(s,14,WHITE);t.setGravity(Gravity.CENTER);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setMinHeight(dp(46));t.setBackground(gradient(ACCENT,SECOND,14));t.setElevation(dp(2));t.setOnClickListener(v->action.run());return t;}
     private TextView icon(String label,String glyph,Runnable action){TextView t=text(glyph,24,WHITE);t.setGravity(Gravity.CENTER);t.setMinWidth(dp(46));t.setMinHeight(dp(46));t.setContentDescription(I18n.t(label));t.setOnClickListener(v->action.run());return t;}
-    private void go(String next){if(!page.equals(next))back.push(page);page=next;if(!next.equals("搜索"))query="";render();}
+    private void go(String next){if(!page.equals(next))back.push(page);page=next;render();}
     private void tab(String next){back.clear();page=next;query="";render();}
     private void back(){if(!back.isEmpty()){page=back.pop();render();}else if(!page.equals("首页")&&!page.equals("欢迎"))tab("首页");else finish();}
     private boolean mainPage(){return Arrays.asList("首页","音乐库","正在播放","播放列表","上传音乐（Web）","设置").contains(page);}
@@ -123,7 +128,44 @@ public class MainActivity extends Activity {
         if(activityVisible&&(page.equals("正在播放")||upload!=null))getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
-    private void render(){updateScreenAwake();stopPlaylistDrag();stopHomeHero();applyTheme();wave=null;waveStatus=null;seek=null;elapsed=null;playButton=null;lyricsView=null;
+    private String listScrollKey(){
+        switch(page){
+            case "音乐库":return page+":"+category;
+            case "歌曲列表":return page+":"+detailCategory+":"+detailTitle;
+            case "歌单详情":return page+":"+playlistName;
+            case "搜索":return page+":"+query;
+            default:return page;
+        }
+    }
+    private void rememberListScroll(){
+        if(pageScroll!=null&&renderedListKey!=null&&!restoringListScroll&&pageScroll.getHeight()>0)
+            listScrollPositions.put(renderedListKey,pageScroll.getScrollY());
+    }
+    private void restoreListScroll(ScrollView scroll){
+        pageScroll=scroll;renderedListKey=listScrollKey();
+        int position=renderedListKey==null?0:listScrollPositions.getOrDefault(renderedListKey,0);
+        restoringListScroll=true;
+        scroll.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener(){
+            @Override public void onGlobalLayout(){
+                scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                if(pageScroll!=scroll)return;
+                scroll.scrollTo(0,position);restoringListScroll=false;
+            }
+        });
+    }
+    void restoreDialogScroll(ScrollView scroll,String key,int initialPosition){
+        String savedKey="dialog:"+key;
+        int position=listScrollPositions.getOrDefault(savedKey,initialPosition);
+        boolean[] restoring={true};
+        scroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->{if(!restoring[0])listScrollPositions.put(savedKey,y);});
+        scroll.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener(){
+            @Override public void onGlobalLayout(){
+                scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                scroll.scrollTo(0,position);restoring[0]=false;
+            }
+        });
+    }
+    private void render(){rememberListScroll();pageScroll=null;renderedListKey=null;updateScreenAwake();stopPlaylistDrag();stopHomeHero();applyTheme();wave=null;waveStatus=null;seek=null;elapsed=null;playButton=null;lyricsView=null;
         root=column();root.setClipChildren(true);root.setClipToPadding(true);root.setPadding(dp(20),dp(6),dp(20),0);root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{BG,CardStyle.mix(BG,PANEL,.35f),BG}));setContentView(root);
         if(Build.VERSION.SDK_INT>=35){root.setOnApplyWindowInsetsListener((v,in)->{Insets b=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(dp(20)+b.left,dp(6)+b.top,dp(20)+b.right,b.bottom);return in;});root.requestApplyInsets();}
         if(page.equals("欢迎")){welcome();return;}
@@ -133,18 +175,19 @@ public class MainActivity extends Activity {
         else if(page.equals("歌单详情"))head.addView(icon(I18n.t("歌单菜单"),"⋮",this::playlistMenu));
         else if(page.equals("正在播放"))head.addView(icon(I18n.t("歌曲菜单"),"⋮",()->{if(playerService()!=null&&playerService().current()!=null)trackMenu(playerService().current());}));
         else if(mainPage())head.addView(icon(I18n.t("搜索音乐"),"⌕",()->go("搜索")));root.addView(head);
-        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);scroll.setClipChildren(true);scroll.setClipToPadding(true);scroll.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->view.setClipBounds(new Rect(0,0,right-left,bottom-top)));body=column();body.setPadding(0,dp(2),0,dp(18));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);scroll.setFocusableInTouchMode(true);scroll.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);scroll.setClipChildren(true);scroll.setClipToPadding(true);scroll.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->view.setClipBounds(new Rect(0,0,right-left,bottom-top)));body=column();body.setPadding(0,dp(2),0,dp(18));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         switch(page){case "首页":home();break;case "音乐库":library();break;case "播放列表":playlists();break;case "我喜欢":showTracks(appTracks(resolve(store.list("favorites"))),I18n.t("还没有收藏，点击歌曲旁的爱心收藏。"));break;case "最近播放":showTracks(resolve(store.list("recent")),I18n.t("播放过的歌曲会出现在这里。"));break;case "歌曲列表":folderDetail();break;case "歌单详情":playlistDetail();break;case "正在播放":player();break;case "搜索":searchPage();break;case "上传音乐（Web）":uploadPage();break;case "均衡器":equalizer();break;case "播放设置":playbackSettings();break;case "设置":settings();break;case "主题":themes();break;}
         if(mainPage())navigation();
+        restoreListScroll(scroll);
     }
     private void menu(){String[] items={"首页","音乐库","播放列表","最近播放","我喜欢","上传音乐（Web）","均衡器","播放设置","主题","设置"};new BottomSheetDialog.Builder(this).setTitle("XYU Music").setItems(I18n.labels(items),(d,i)->go(items[i])).show();}
-    private void welcome(){LinearLayout content=column();content.setGravity(Gravity.CENTER);root.addView(content,new LinearLayout.LayoutParams(-1,0,1));WelcomeArt art=new WelcomeArt();content.addView(art,new LinearLayout.LayoutParams(-1,dp(220)));gap(content,24);TextView brand=title("XYU Music",34);brand.setTypeface(null,Typeface.BOLD_ITALIC);brand.setGravity(Gravity.CENTER);content.addView(brand);gap(content,12);TextView tagline=text(I18n.t("你的专属音乐播放器"),16,MUTED);tagline.setGravity(Gravity.CENTER);content.addView(tagline);gap(content,50);root.addView(button(I18n.t("开始使用 →"),()->{store.flag("welcomed",true,true);tab("首页");}));gap(root,12);TextView restore=button(I18n.t("已有数据恢复"),()->backupDocument(false));surface(restore,18);root.addView(restore);gap(root,30);}
+    private void welcome(){LinearLayout content=column();content.setGravity(Gravity.CENTER);root.addView(content,new LinearLayout.LayoutParams(-1,0,1));WelcomeArt art=new WelcomeArt();content.addView(art,new LinearLayout.LayoutParams(-1,dp(220)));gap(content,24);TextView brand=title("XYU Music",34);brand.setTypeface(null,Typeface.BOLD_ITALIC);brand.setGravity(Gravity.CENTER);content.addView(brand);gap(content,12);TextView tagline=text(I18n.t("你的专属音乐播放器"),16,MUTED);tagline.setGravity(Gravity.CENTER);content.addView(tagline);gap(content,50);root.addView(button(I18n.t("开始使用 →"),()->{store.flag("welcomed",true,true);tab("首页");}));gap(root,12);TextView restore=button(I18n.t("已有数据恢复"),this::webBackup);surface(restore,18);root.addView(restore);gap(root,30);}
     private void home(){FrameLayout hero=new FrameLayout(this);hero.setBackground(gradient(SECOND,BG,20));hero.setClipToOutline(true);hero.setElevation(dp(4));hero.addView(new Art(2,true),new FrameLayout.LayoutParams(-1,dp(170)));LinearLayout copy=column();copy.setPadding(dp(20),dp(42),dp(20),dp(20));copy.addView(title(I18n.t("我的音乐"),25));gap(copy,8);copy.addView(text(I18n.t("播放本地音乐"),14,WHITE));hero.addView(copy);hero.setOnClickListener(v->go("音乐库"));homeHero=hero;body.addView(hero,new LinearLayout.LayoutParams(-1,dp(170)));addHeroControls(hero);loadHomeHero();gap(body,16);
         LinearLayout first=row();shortcut(first,"▶","最近播放",()->go("最近播放"));shortcut(first,"♡","我喜欢",()->go("我喜欢"));body.addView(first);gap(body,10);LinearLayout second=row();shortcut(second,"▤","播放列表",()->go("播放列表"));shortcut(second,"⇧",I18n.t("上传音乐\n(Web)"),()->go("上传音乐（Web）"));body.addView(second);gap(body,6);
         LinearLayout heading=row();heading.addView(title(I18n.t("最近添加"),18),new LinearLayout.LayoutParams(0,dp(42),1));heading.addView(icon(I18n.t("导入音乐"),"⊕",this::importMusic));body.addView(heading);if(tracks.isEmpty())empty();else list(body,new ArrayList<>(tracks.subList(0,Math.min(6,tracks.size()))));}
     private void shortcut(LinearLayout parent,String glyph,String label,Runnable action){LinearLayout card=row();card.setPadding(dp(10),dp(6),dp(8),dp(6));balancedSurface(card,12);TextView i=text(glyph,19,CardStyle.mix(MUTED,ACCENT,.55f));card.addView(i,new LinearLayout.LayoutParams(dp(30),dp(32)));TextView caption=text(label,12,CardStyle.mix(WHITE,MUTED,.25f));caption.setMaxLines(2);caption.setEllipsize(TextUtils.TruncateAt.END);card.addView(caption,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(DEFAULT_ROW_HEIGHT_DP),1);lp.setMarginStart(parent.getChildCount()==0?0:dp(7));parent.addView(card,lp);card.setOnClickListener(v->action.run());}
     private void empty(){gap(body,16);body.addView(title(I18n.t("把喜欢的音乐装进手机"),20));gap(body,8);body.addView(text(I18n.t("从手机导入，或通过浏览器上传。\n音乐将保存在 App 音乐文件夹。"),14,MUTED));gap(body,20);body.addView(button(I18n.t("＋ 导入音乐"),this::importMusic));if(!page.equals("首页")){gap(body,10);body.addView(button(I18n.t("⇧ 网页上传"),()->go("上传音乐（Web）")));}}
-    private void scan(){if(scanning)return;scanning=true;io.execute(()->{ArrayList<Track> found=Track.scan(this);runOnUiThread(()->{scanning=false;found.removeIf(t->t.isAppMusic(this)&&!new File(Uri.parse(t.uri).getPath()).isFile());tracks=found;if(detailIsFolder){detailTracks=new ArrayList<>();for(Track t:tracks)if(t.folder.equals(detailTitle))detailTracks.add(t);}if(!isFinishing())render();});});}
+    private void scan(){if(scanning)return;scanning=true;io.execute(()->{ArrayList<Track> found=Track.scan(this);runOnUiThread(()->{scanning=false;found.removeIf(t->t.isAppMusic(this)&&!new File(Uri.parse(t.uri).getPath()).isFile());for(int i=0;i<found.size();i++)found.set(i,TrackEdits.apply(this,found.get(i)));tracks=found;if(!isFinishing())render();});});}
     private void permission(){String p=Build.VERSION.SDK_INT>=33?Manifest.permission.READ_MEDIA_AUDIO:Manifest.permission.READ_EXTERNAL_STORAGE;if(checkSelfPermission(p)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{p},10);else scan();}
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==12){render();return;}if(r==10){scan();if(g.length>0&&g[0]!=PackageManager.PERMISSION_GRANTED)toast(I18n.t("未获扫描权限，仍可导入或通过网页上传音乐"));}}
     private ArrayList<Track> resolve(List<String> uris){ArrayList<Track> result=new ArrayList<>();Map<String,Track> map=new HashMap<>();for(Track t:tracks)map.put(t.uri,t);for(String uri:uris)if(map.containsKey(uri))result.add(map.get(uri));return result;}
@@ -155,16 +198,20 @@ public class MainActivity extends Activity {
         if(category.equals("歌曲")){if(songs.isEmpty())showTracks(songs,I18n.t("App 音乐文件夹还没有歌曲，可导入音乐或从其他文件夹复制。"));else list(body,songs);return;}
         LinkedHashMap<String,ArrayList<Track>> groups=new LinkedHashMap<>();if(category.equals("文件夹"))groups.put("App 音乐",new ArrayList<>());
         for(Track t:libraryTracks){String key=category.equals("歌手")?t.artist:category.equals("专辑")?t.album:t.folder;groups.computeIfAbsent(key,k->new ArrayList<>()).add(t);}
+        LinearLayout gridRow=null;int position=0;String groupCategory=category;boolean folders=groupCategory.equals("文件夹");
         for(Map.Entry<String,ArrayList<Track>> e:groups.entrySet()){
-            LinearLayout item=card(category.equals("文件夹")&&e.getKey().equals("App 音乐")?I18n.t(e.getKey()):e.getKey(),e.getValue().size()+I18n.t(" 首"),e.getKey().hashCode(),()->{detailIsFolder=category.equals("文件夹");detailTitle=e.getKey();detailTracks=e.getValue();go("歌曲列表");},null);
-            if(category.equals("文件夹")){
-                item.removeViewAt(0);
-                item.addView(folderArtwork(e.getKey()),0,new LinearLayout.LayoutParams(dp(40),dp(40)));
-            }else if((category.equals("歌手")||category.equals("专辑"))&&!e.getValue().isEmpty()){
-                item.removeViewAt(0);
-                item.addView(art(e.getValue()),0,new LinearLayout.LayoutParams(dp(40),dp(40)));
-            }
+            if(position%2==0){gridRow=row();gridRow.setGravity(Gravity.TOP);body.addView(gridRow,new LinearLayout.LayoutParams(-1,-2));}
+            String label=folders&&e.getKey().equals("App 音乐")?I18n.t(e.getKey()):e.getKey();
+            LinearLayout item=column();item.addView(libraryGroupArtwork(e.getValue(),folders),new LinearLayout.LayoutParams(-1,-2));
+            TextView name=rawTitle(label,15);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(dp(2),dp(8),dp(2),0);
+            item.addView(name,new LinearLayout.LayoutParams(-1,-2));
+            item.setContentDescription(label);item.setFocusable(true);
+            item.setOnClickListener(v->{detailIsFolder=folders;detailCategory=groupCategory;detailTitle=e.getKey();detailTracks=e.getValue();go("歌曲列表");});
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
+            if(position%2==0)params.setMarginEnd(dp(7));else params.setMarginStart(dp(7));
+            params.bottomMargin=dp(20);gridRow.addView(item,params);position++;
         }
+        if(position%2!=0){Space spacer=new Space(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,0,1);params.setMarginStart(dp(7));gridRow.addView(spacer,params);}
         if(groups.isEmpty())showTracks(songs,I18n.t("App 音乐文件夹还没有歌曲，可导入音乐或从其他文件夹复制。"));}
     private void showTracks(ArrayList<Track> list,String emptyText){if(list.isEmpty()){body.addView(text(emptyText,15,MUTED));gap(body,20);body.addView(button(I18n.t("＋ 导入音乐"),this::importMusic));return;}body.addView(button(I18n.t("▶ 播放全部 · ")+list.size()+I18n.t(" 首"),()->play(list,0)));gap(body,12);list(body,list);}
     private void list(LinearLayout parent,List<Track> data){for(int i=0;i<data.size();i++){Track t=data.get(i);final int at=i;LinearLayout cell=row();cell.setPadding(0,dp(8),0,dp(8));boolean playlistRows=page.equals("歌单详情");if(playlistRows){TextView number=rawText(String.valueOf(i+1),11,MUTED);number.setGravity(Gravity.CENTER);cell.addView(number,new LinearLayout.LayoutParams(dp(24),dp(40)));}cell.addView(art(t),new LinearLayout.LayoutParams(dp(playlistRows?40:48),dp(playlistRows?40:48)));LinearLayout info=column();info.setPadding(dp(12),0,dp(4),0);TextView name=rawText(t.title,14,WHITE);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);info.addView(name);TextView artist=rawText(t.artist,12,MUTED);artist.setSingleLine();artist.setEllipsize(TextUtils.TruncateAt.END);info.addView(artist);cell.addView(info,new LinearLayout.LayoutParams(0,dp(48),1));cell.addView(text(Track.time(t.duration),11,MUTED));cell.addView(icon(I18n.t("更多：")+t.title,"⋮",()->trackMenu(t)));cell.setOnClickListener(v->play(new ArrayList<>(data),at));parent.addView(cell);if(page.equals("歌单详情")||page.equals("我喜欢")){String listName=page.equals("我喜欢")?null:playlistName;draggableItem(cell,t.uri,()->listName==null?store.list("favorites"):store.playlist(listName),(source,target)->store.movePlaylistTrack(listName,source,target));}}if(page.equals("歌单详情")||page.equals("我喜欢"))enableDragScrolling();}
@@ -214,7 +261,7 @@ public class MainActivity extends Activity {
         artCache.evictAll();noArt.clear();render();toast(I18n.t("已删除音乐文件"));
     }
     private void editTrack(Track t){startActivityForResult(new Intent(this,TrackEditorActivity.class).putExtra("uri",t.uri).putExtra("title",t.title).putExtra("artist",t.artist).putExtra("album",t.album).putExtra("folder",t.folder).putExtra("duration",t.duration),40);}
-    private void refreshTrackEdits(){lyricsTrack="";artCache.evictAll();noArt.clear();for(int i=0;i<tracks.size();i++)tracks.set(i,TrackEdits.apply(this,tracks.get(i)));for(int i=0;i<detailTracks.size();i++)detailTracks.set(i,TrackEdits.apply(this,detailTracks.get(i)));if(playerService()!=null)playerService().refreshMetadata();render();scan();}
+    private void refreshTrackEdits(){lyricsTrack="";artCache.evictAll();noArt.clear();for(int i=0;i<tracks.size();i++)tracks.set(i,TrackEdits.apply(this,tracks.get(i)));if(playerService()!=null)playerService().refreshMetadata();render();scan();}
     private void navigation(){LinearLayout nav=row();String[] names={"首页","播放列表","正在播放","音乐库","设置"};int[] icons={R.drawable.ic_nav_home,R.drawable.ic_nav_playlists,R.drawable.ic_nav_play,R.drawable.ic_library,R.drawable.ic_nav_settings};for(int i=0;i<names.length;i++){String name=names[i];int color=page.equals(name)?ACCENT:MUTED;LinearLayout item=column();item.setGravity(Gravity.CENTER);ImageView glyph=new ImageView(this);glyph.setImageResource(icons[i]);glyph.setImageTintList(ColorStateList.valueOf(color));glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);item.addView(glyph,new LinearLayout.LayoutParams(-1,dp(30)));TextView label=text(I18n.t(name),11,color);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);item.addView(label,new LinearLayout.LayoutParams(-1,dp(24)));item.setContentDescription(I18n.t(name));item.setSelected(page.equals(name));item.setOnClickListener(v->tab(name));nav.addView(item,new LinearLayout.LayoutParams(0,dp(62),1));}LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(-1,-2);navParams.setMargins(-dp(12),0,-dp(12),0);root.setClipToPadding(false);root.addView(nav,navParams);}
     private LinearLayout card(String name,String sub,int seed,Runnable action,Runnable more){boolean libraryGroup=page.equals("音乐库"),compact=page.equals("播放列表")||libraryGroup;LinearLayout c=row();c.setMinimumHeight(dp(DEFAULT_ROW_HEIGHT_DP));c.setPadding(dp(libraryGroup?14:8),dp(libraryGroup?5:compact?3:8),dp(libraryGroup?12:4),dp(libraryGroup?5:compact?3:8));if(compact)balancedSurface(c,12);else surface(c,14);Art a=new Art(seed,false);a.setBackground(shape(PANEL,0,10));a.setClipToOutline(true);c.addView(a,new LinearLayout.LayoutParams(dp(compact?40:64),dp(compact?40:64)));LinearLayout info=column();info.setPadding(dp(14),0,0,0);TextView title=rawTitle(name,15);title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);info.addView(title);info.addView(text(sub,12,MUTED));c.addView(info,new LinearLayout.LayoutParams(0,-2,1));if(more!=null)c.addView(icon(I18n.t("管理 ")+name,"⋮",more));c.setOnClickListener(v->action.run());body.addView(c);gap(body,libraryGroup?8:10);return c;}
     private int playlistDragScroll;
@@ -303,12 +350,26 @@ public class MainActivity extends Activity {
         if(position%2!=0){Space spacer=new Space(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,0,1);params.setMarginStart(dp(7));gridRow.addView(spacer,params);}
         enableDragScrolling();
     }
-    private View playlistCollage(String name,List<Track> songs){
+    private FrameLayout flatSquare(){
         FrameLayout square=new FrameLayout(this){
             @Override protected void onMeasure(int widthSpec,int heightSpec){int side=View.MeasureSpec.getSize(widthSpec);super.onMeasure(widthSpec,View.MeasureSpec.makeMeasureSpec(side,View.MeasureSpec.EXACTLY));}
         };
         GradientDrawable fill=new GradientDrawable();fill.setColor(CardStyle.mix(BG,PANEL,.45f));fill.setCornerRadius(dp(12));
         square.setBackground(fill);square.setClipToOutline(true);
+        return square;
+    }
+    private View libraryGroupArtwork(List<Track> songs,boolean folder){
+        FrameLayout square=flatSquare();
+        ImageView fallback=new ImageView(this);fallback.setImageResource(folder?R.drawable.ic_folder_plain:R.drawable.ic_playlist_music);
+        fallback.setImageTintList(ColorStateList.valueOf(CardStyle.mix(BG,MUTED,.35f)));
+        fallback.setScaleType(ImageView.ScaleType.FIT_CENTER);fallback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        square.addView(fallback,new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER));
+        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        square.addView(image,new FrameLayout.LayoutParams(-1,-1));
+        loadArtwork(image,new ArrayList<>(songs),0);return square;
+    }
+    private View playlistCollage(String name,List<Track> songs){
+        FrameLayout square=flatSquare();
         LinearLayout mosaic=column();square.addView(mosaic,new FrameLayout.LayoutParams(-1,-1));
         ImageView[] images=new ImageView[4];
         for(int rowIndex=0;rowIndex<2;rowIndex++){
@@ -366,6 +427,13 @@ public class MainActivity extends Activity {
     }
     private ArrayList<Track> appTracks(List<Track> source){ArrayList<Track> out=new ArrayList<>();for(Track t:source)if(t.isAppMusic(this))out.add(t);return out;}
     private void folderDetail(){
+        // Derive membership from current metadata instead of retaining the pre-edit group.
+        detailTracks=new ArrayList<>();
+        for(Track t:tracks){
+            String group=detailIsFolder?t.folder:detailCategory.equals("歌手")?t.artist:t.album;
+            if(group.equals(detailTitle)&&(detailIsFolder||t.isAppMusic(this)))detailTracks.add(t);
+        }
+        if(!detailIsFolder)detailTracks.sort(Track.NAME_ORDER);
         if(detailIsFolder&&detailTitle.equals("App 音乐"))detailTracks.sort(Track.NAME_ORDER);
         if(detailIsFolder&&detailTracks.stream().anyMatch(t->!t.isAppMusic(this))){body.addView(button(copying?I18n.t("正在复制…"):I18n.t("复制到 App 音乐文件夹"),this::chooseCopies));gap(body,12);}
         showTracks(detailTracks,I18n.t("这个文件夹还没有音乐。"));
@@ -427,16 +495,21 @@ public class MainActivity extends Activity {
         }
         Runnable refresh=new Runnable(){int shownIndex=-2;public void run(){if(!dialog.isShowing())return;int active=p.index>=0&&p.index<songs.size()&&p.current()!=null&&p.current().uri.equals(songs.get(p.index).uri)?p.index:-1;if(active!=shownIndex){shownIndex=active;for(int i=0;i<cells.size();i++){boolean current=active==i;cells.get(i).setSelected(current);names.get(i).setTextColor(current?ACCENT:WHITE);markers.get(i).setText(current?"▶":String.valueOf(i+1));markers.get(i).setTextColor(current?ACCENT:MUTED);GradientDrawable fill=new GradientDrawable();fill.setColor(current?CardStyle.mix(BG,ACCENT,.12f):Color.TRANSPARENT);fill.setCornerRadius(dp(12));cells.get(i).setBackground(fill);}}handler.postDelayed(this,500);}};
         dialog.setOnDismissListener(d->handler.removeCallbacks(refresh));showMenuSheet(dialog,sheet);refresh.run();
-        if(p.index>=0&&p.index<cells.size()){View current=cells.get(p.index);ScrollView viewport=(ScrollView)sheet.getParent();viewport.post(()->viewport.scrollTo(0,Math.max(0,current.getTop()-viewport.getHeight()/3)));}
+        ScrollView viewport=(ScrollView)sheet.getParent();
+        String queueKey="queue:"+new JSONArray(songs.stream().map(t->t.uri).collect(java.util.stream.Collectors.toList())).toString();
+        viewport.post(()->{int initial=p.index>=0&&p.index<cells.size()?Math.max(0,cells.get(p.index).getTop()-viewport.getHeight()/3):0;restoreDialogScroll(viewport,queueKey,initial);viewport.requestLayout();});
     }
     private void chooseMode(){String[] modes={"顺序播放","列表循环","单曲循环","随机播放"};new BottomSheetDialog.Builder(this).setTitle(I18n.t("播放模式")).setSingleChoiceItems(I18n.labels(modes),Arrays.asList(modes).indexOf(store.value("mode",modes[0])),(d,i)->{if(playerService()!=null)playerService().mode(modes[i]);else store.put("mode",modes[i]);d.dismiss();render();}).show();}
     private void searchPage(){EditText input=new EditText(this);input.setTextColor(WHITE);input.setHintTextColor(MUTED);input.setTextSize(14);input.setHint(I18n.t("搜索歌曲、歌手或专辑"));input.setSingleLine();input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);input.setPadding(dp(14),dp(10),dp(14),dp(10));surface(input,20);body.addView(input);gap(body,22);LinearLayout result=column();body.addView(result);
-        Runnable refresh=()->{result.removeAllViews();if(query.isEmpty()){
-            result.addView(title(I18n.t("热门搜索"),17));gap(result,12);LinkedHashSet<String> suggested=new LinkedHashSet<>();for(Track t:resolve(store.list("recent")))suggested.add(t.artist);for(Track t:tracks){suggested.add(t.title);if(suggested.size()>=6)break;}
-            if(suggested.isEmpty())result.addView(text(I18n.t("导入音乐后，显示你的本地音乐推荐"),13,MUTED));LinearLayout chips=null;int n=0;for(String s:suggested){if(n++%3==0){chips=row();result.addView(chips);gap(result,8);}TextView chip=button(s,()->{input.setText(s);rememberSearch();});chip.setText(s);chip.setSingleLine();chip.setEllipsize(TextUtils.TruncateAt.END);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(40),1);lp.setMargins(0,0,dp(6),0);chips.addView(chip,lp);}gap(result,20);
+        Runnable refresh=()->{ArrayList<Track> searchable=appTracks(tracks);result.removeAllViews();if(query.isEmpty()){
+            result.addView(title(I18n.t("热门搜索"),17));gap(result,12);LinkedHashSet<String> suggested=new LinkedHashSet<>();for(Track t:appTracks(resolve(store.list("recent")))){suggested.add(t.artist);if(suggested.size()>=9)break;}for(Track t:searchable){if(suggested.size()>=9)break;suggested.add(t.title);}
+            if(suggested.isEmpty())result.addView(text(I18n.t("导入音乐后，显示你的本地音乐推荐"),13,MUTED));LinearLayout chips=null;int n=0;for(String s:suggested){if(n++%3==0){chips=row();result.addView(chips);gap(result,8);}TextView chip=rawText(s,13,CardStyle.mix(WHITE,MUTED,.35f));chip.setGravity(Gravity.CENTER);chip.setPadding(dp(8),0,dp(8),0);
+                GradientDrawable fill=new GradientDrawable();fill.setColor(CardStyle.mix(BG,PANEL,.55f));fill.setCornerRadius(dp(10));
+                chip.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf((ACCENT&0x00FFFFFF)|0x22000000),fill,null));
+                chip.setOnClickListener(v->{input.setText(s);rememberSearch();});chip.setSingleLine();chip.setEllipsize(TextUtils.TruncateAt.END);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(40),1);lp.setMargins(0,0,dp(6),0);chips.addView(chip,lp);}gap(result,20);
             LinearLayout history=row();history.addView(title(I18n.t("搜索历史"),17),new LinearLayout.LayoutParams(0,dp(46),1));history.addView(icon(I18n.t("清空搜索历史"),"⌫",()->{store.list("searchHistory",new ArrayList<>());render();}));result.addView(history);for(String term:store.list("searchHistory")){LinearLayout r=row();TextView label=text("◷   "+term,15,WHITE);label.setOnClickListener(v->input.setText(term));r.addView(label,new LinearLayout.LayoutParams(0,dp(52),1));r.addView(icon(I18n.t("删除搜索 ")+term,"×",()->{ArrayList<String> h=store.list("searchHistory");h.remove(term);store.list("searchHistory",h);render();}));result.addView(r);}
-        }else{ArrayList<Track> found=new ArrayList<>();for(Track t:tracks)if((t.title+" "+t.artist+" "+t.album).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))found.add(t);result.addView(text(found.size()+I18n.t(" 首歌曲"),13,MUTED));if(found.isEmpty())result.addView(text(I18n.t("没有找到，试试其他关键词。"),14,MUTED));list(result,found);}};
-        input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString();refresh.run();}public void afterTextChanged(Editable e){}});input.setOnEditorActionListener((v,action,event)->{rememberSearch();return false;});input.setText(query);refresh.run();}
+        }else{ArrayList<Track> found=new ArrayList<>();String searchKey=SearchText.normalize(query);for(Track t:searchable)if(SearchText.normalize(t.title+" "+t.artist+" "+t.album).contains(searchKey))found.add(t);result.addView(text(found.size()+I18n.t(" 首歌曲"),13,MUTED));if(found.isEmpty())result.addView(text(I18n.t("没有找到，试试其他关键词。"),14,MUTED));list(result,found);}};
+        input.setText(query);input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){rememberListScroll();query=s.toString();refresh.run();if(pageScroll!=null)restoreListScroll(pageScroll);}public void afterTextChanged(Editable e){}});input.setOnEditorActionListener((v,action,event)->{rememberSearch();return false;});refresh.run();}
     private void rememberSearch(){if(page.equals("搜索")&&!query.trim().isEmpty())store.remember("searchHistory",query.trim(),20);}
     private void uploadPage(){TextView cloud=text("♧\n⇧",54,ACCENT);cloud.setGravity(Gravity.CENTER);body.addView(cloud,new LinearLayout.LayoutParams(-1,dp(150)));TextView intro=title(I18n.t("通过浏览器上传音乐到手机"),18);intro.setGravity(Gravity.CENTER);body.addView(intro);gap(body,24);LinearLayout card=column();card.setPadding(dp(18),dp(18),dp(18),dp(18));surface(card,16);card.addView(text(I18n.t("❶  在电脑浏览器中打开以下地址"),14,WHITE));gap(card,14);
         if(upload==null)card.addView(button(I18n.t("开启网页上传"),this::startUpload));else{String address=upload.url();card.addView(text(upload.nameStatus(),12,MUTED));gap(card,8);TextView url=text(address,14,WHITE);url.setTextIsSelectable(true);url.setPadding(dp(10),dp(12),dp(10),dp(12));url.setBackground(shape(BG,ACCENT,12));card.addView(url);gap(card,12);card.addView(button(I18n.t("复制地址"),()->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(I18n.t("音乐上传"),address));toast(I18n.t("已复制上传地址"));}));gap(card,8);card.addView(text(I18n.t("备用 IP 地址"),12,MUTED));TextView backupAddress=text(upload.ipUrl(),14,WHITE);backupAddress.setPadding(dp(10),dp(10),dp(10),dp(10));backupAddress.setBackground(shape(BG,SECOND,12));card.addView(backupAddress);}body.addView(card);gap(body,20);body.addView(text(I18n.t("❷  选择音乐文件并上传"),15,WHITE));gap(body,22);body.addView(text(I18n.t("❸  上传完成后即可在本机播放"),15,WHITE));gap(body,25);body.addView(text(I18n.t("手机与电脑连接同一 Wi-Fi，保持 App 在前台。\n保存位置：App 音乐文件夹。\n仅在可信网络使用，连接码每次开启随机生成。"),12,MUTED));if(upload!=null){gap(body,20);TextView stop=button(I18n.t("停止接收"),()->{stopUpload();render();});surface(stop,14);body.addView(stop);}}
@@ -474,7 +547,7 @@ public class MainActivity extends Activity {
         }
         menuDivider(sheet);TextView note=text(I18n.t("实际输出由系统决定"),12,MUTED);note.setPadding(dp(12),dp(4),dp(12),dp(8));sheet.addView(note);showMenuSheet(dialog,sheet);
     }
-    private void settings(){setting("主题",store.value("theme",THEMES[DEFAULT_THEME_INDEX]),()->go("主题"));setting(I18n.t("语言"),new String[]{"English","Français","简体中文"}[Arrays.asList("en","fr","zh").indexOf(I18n.language())],this::chooseLanguage);setting(I18n.t("上传地址"),upload==null?I18n.t("点击开启网页上传"):upload.url(),()->go("上传音乐（Web）"));setting(I18n.t("音频输出"),store.value("output","系统默认"),this::output);setting(I18n.t("播放波形图"),I18n.t(PlaybackWaveView.STYLE_LABELS[PlaybackWaveView.styleIndex(store.value("waveStyle","bars"))]),this::chooseWaveStyle);setting(I18n.t("定时停止"),sleepLabel(),this::sleepTimer);setting("播放设置",I18n.t("播放模式、音效与歌词"),()->go("播放设置"));setting(I18n.t("备份与恢复"),I18n.t("备份 App 音乐、歌单、收藏和设置"),()->new BottomSheetDialog.Builder(this).setTitle(I18n.t("备份与恢复")).setItems(new String[]{I18n.t("导出备份 ZIP"),I18n.t("从备份恢复")},(d,i)->backupDocument(i==0)).show());setting(I18n.t("关于"),"XYU Music v0.1",()->new BottomSheetDialog.Builder(this).setTitle("XYU Music 0.1").setMessage(I18n.t("你的专属音乐播放器\nAndroid 16 / API 36\n\nApp 音乐文件夹：\n")+Track.directory(this)+I18n.t("\n\n卸载应用会删除专用文件夹，请先导出备份。网页上传无需云端。\n\n歌词可导入 LRC/TXT，专辑封面支持自选图片或音频内嵌图片。")).setPositiveButton(I18n.t("知道了"),null).show());}
+    private void settings(){setting("主题",store.value("theme",THEMES[DEFAULT_THEME_INDEX]),()->go("主题"));setting(I18n.t("语言"),new String[]{"English","Français","简体中文"}[Arrays.asList("en","fr","zh").indexOf(I18n.language())],this::chooseLanguage);setting(I18n.t("上传与备份（Web）"),upload==null?I18n.t("上传音乐、备份到电脑或恢复"):upload.url(),()->{go("上传音乐（Web）");startUpload();});setting(I18n.t("音频输出"),store.value("output","系统默认"),this::output);setting(I18n.t("播放波形图"),I18n.t(PlaybackWaveView.STYLE_LABELS[PlaybackWaveView.styleIndex(store.value("waveStyle","bars"))]),this::chooseWaveStyle);setting(I18n.t("定时停止"),sleepLabel(),this::sleepTimer);setting("播放设置",I18n.t("播放模式、音效与歌词"),()->go("播放设置"));setting(I18n.t("关于"),"XYU Music v0.1",()->new BottomSheetDialog.Builder(this).setTitle("XYU Music 0.1").setMessage(I18n.t("你的专属音乐播放器\nAndroid 16 / API 36\n\nApp 音乐文件夹：\n")+Track.directory(this)+I18n.t("\n\n卸载应用会删除专用文件夹，请先导出备份。网页上传无需云端。\n\n歌词可导入 LRC/TXT，专辑封面支持自选图片或音频内嵌图片。")).setPositiveButton(I18n.t("知道了"),null).show());}
     private void chooseWaveStyle(){
         new BottomSheetDialog.Builder(this).setTitle(I18n.t("播放波形图"))
             .setSingleChoiceItems(I18n.labels(PlaybackWaveView.STYLE_LABELS),PlaybackWaveView.styleIndex(store.value("waveStyle","bars")),(dialog,index)->{
@@ -486,19 +559,17 @@ public class MainActivity extends Activity {
     private void loadLyrics(Track t){if(lyricsTrack.equals(t.uri))return;lyricsTrack=t.uri;plainLyrics=store.value("lyrics:"+t.uri,"");lyrics=LrcLyrics.parse(plainLyrics);}
     private String importingLyrics="";
     private void importLyrics(Track t){importingLyrics=t.uri;new BottomSheetDialog.Builder(this).setTitle(I18n.t("歌词")).setItems(new String[]{I18n.t("导入 LRC / TXT 歌词"),I18n.t("清除这首歌的歌词")},(d,i)->{if(i==0){Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(intent,21);}else{store.put("lyrics:"+t.uri,"");lyricsTrack="";render();}}).show();}
-    private void backupDocument(boolean exporting){Intent intent=new Intent(exporting?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip");if(exporting)intent.putExtra(Intent.EXTRA_TITLE,"XYU-Music-backup.zip");startActivityForResult(intent,exporting?30:31);}
+    private void webBackup(){go("上传音乐（Web）");startUpload();toast(I18n.t("备份与恢复已移至网页。请在电脑打开下方地址，选择“备份与恢复”。"));}
     private byte[] readLimited(InputStream input,int maximum)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int size=0;for(int n;(n=input.read(buffer))!=-1;){size+=n;if(size>maximum)throw new IOException(I18n.t("文件过大"));out.write(buffer,0,n);}return out.toByteArray();}
-    private void backup(Uri uri,boolean exporting){toast(exporting?I18n.t("正在导出备份，请保持 App 打开"):I18n.t("正在检查并恢复备份"));String preferences=store.backup();io.execute(()->{try{if(exporting)LibraryArchive.write(this,uri,preferences);else LibraryArchive.read(this,uri);runOnUiThread(()->{toast(exporting?I18n.t("备份已导出"):I18n.t("备份已恢复"));if(!exporting){lyricsTrack="";tab("首页");refreshTrackEdits();}});}catch(Exception e){runOnUiThread(()->toast((exporting?I18n.t("备份失败："):I18n.t("恢复失败："))+(e.getMessage()==null?I18n.t("请检查文件和存储空间"):e.getMessage())));}});}
     private void importMusic(){Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(intent,20);}
     @Override protected void onActivityResult(int r,int result,Intent data){super.onActivityResult(r,result,data);if(result!=RESULT_OK||data==null)return;
         if(r==41){java.util.function.Consumer<String> callback=playlistImageResult;Uri image=data.getData();if(callback==null||image==null)return;io.execute(()->{try{Bitmap original=TrackEdits.decodeImage(this,image);Bitmap small=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);int side=Math.min(original.getWidth(),original.getHeight()),left=(original.getWidth()-side)/2,top=(original.getHeight()-side)/2;new Canvas(small).drawBitmap(original,new android.graphics.Rect(left,top,left+side,top+side),new android.graphics.Rect(0,0,256,256),new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG));ByteArrayOutputStream bytes=new ByteArrayOutputStream();small.compress(Bitmap.CompressFormat.PNG,100,bytes);if(small!=original)small.recycle();original.recycle();String value="image:"+android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP);runOnUiThread(()->{if(playlistImageResult==callback)callback.accept(value);});}catch(Exception e){runOnUiThread(()->toast(I18n.t("请选择有效图片")));}});return;}
 
         if(r==40){refreshTrackEdits();toast(I18n.t("歌曲信息已保存"));return;}
-        if(r==30||r==31){if(data.getData()!=null)backup(data.getData(),r==30);return;}
         if(r==21){Uri uri=data.getData();String track=importingLyrics;if(uri==null||track.isEmpty())return;io.execute(()->{try(InputStream input=getContentResolver().openInputStream(uri)){String content=new String(readLimited(input,1024*1024),StandardCharsets.UTF_8);store.put("lyrics:"+track,content);runOnUiThread(()->{lyricsTrack="";render();toast(I18n.t("歌词已导入"));});}catch(Exception e){runOnUiThread(()->toast(I18n.t("无法读取歌词，请选择 UTF-8 LRC/TXT，最大 1 MB")));}});return;}
         if(r!=20)return;ArrayList<Uri> uris=new ArrayList<>();if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount();i++)uris.add(data.getClipData().getItemAt(i).getUri());}else if(data.getData()!=null)uris.add(data.getData());toast(I18n.t("正在导入音乐…"));io.execute(()->{int count=0;for(Uri uri:uris){File temp=null;try{String name="music";try(android.database.Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())name=c.getString(0);}name=name.replaceAll("[\\\\/]","_");if(name.length()>150)name=name.substring(name.length()-150);temp=new File(Track.directory(this),UUID.randomUUID()+".part");try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){if(in==null)throw new IOException();byte[] buf=new byte[65536];long total=0;for(int n;(n=in.read(buf))!=-1;){total+=n;if(total>300L*1024*1024)throw new IOException();out.write(buf,0,n);}}Track.fromFile(temp);if(!temp.renameTo(new File(Track.directory(this),UUID.randomUUID()+"_"+name)))throw new IOException();count++;}catch(Exception ignored){}finally{if(temp!=null)temp.delete();}}int success=count;runOnUiThread(()->{toast(I18n.t("已导入 ")+success+I18n.t(" 首")+(success<uris.size()?I18n.t("；部分文件无效或超过 300 MB"):I18n.t("，保存在 App 音乐文件夹")));scan();});});}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
-    @Override protected void onStop(){stopPlaylistDrag();stopHomeHero();activityVisible=false;if(wave!=null)wave.setPlaybackState(false,playerService()==null?0:playerService().position());super.onStop();stopUpload();if(store!=null&&!store.flag("background",true)&&playerService()!=null)playerService().pause();}
+    @Override protected void onStop(){rememberListScroll();stopPlaylistDrag();stopHomeHero();activityVisible=false;if(wave!=null)wave.setPlaybackState(false,playerService()==null?0:playerService().position());super.onStop();stopUpload();if(store!=null&&!store.flag("background",true)&&playerService()!=null)playerService().pause();}
     @Override protected void onResume(){super.onResume();if(PlaybackService.instance==null)startService(new Intent(this,PlaybackService.class));activityVisible=true;if(root!=null)render();}
     @Override protected void onDestroy(){stopPlaylistDrag();stopHomeHero();handler.removeCallbacks(pulse);stopUpload();io.shutdown();super.onDestroy();}
     // Modern devices use OnBackInvokedCallback; this override only supports Android 8–12.

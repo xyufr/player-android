@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.locks.*;
 
 /** A bounded, session-token protected local receiver. Only runs while the activity is visible. */
 public class UploadServer implements AutoCloseable {
@@ -14,7 +15,8 @@ public class UploadServer implements AutoCloseable {
     private final ExecutorService workers=Executors.newFixedThreadPool(2);
     private final Set<Socket> clients=ConcurrentHashMap.newKeySet();
     private final LocalUploadName localName;
-    public final String token=Integer.toString(10000+new SecureRandom().nextInt(90000));
+    private final ReentrantReadWriteLock archiveLock=new ReentrantReadWriteLock();
+    public final String token=Integer.toString(1000+new SecureRandom().nextInt(9000));
     public UploadServer(Context c,Runnable changed)throws IOException{this(c,changed,()->{});}
     public UploadServer(Context c,Runnable changed,Runnable addressChanged)throws IOException{this(c,changed,addressChanged,changed);}
     public UploadServer(Context c,Runnable changed,Runnable addressChanged,Runnable edited)throws IOException{
@@ -27,13 +29,27 @@ public class UploadServer implements AutoCloseable {
     public String nameStatus(){return localName.status();}
     public static String address(){try{List<NetworkInterface> interfaces=Collections.list(NetworkInterface.getNetworkInterfaces());interfaces.sort(Comparator.comparingInt(n->n.getName().startsWith("wlan")||n.getName().startsWith("wifi")?0:1));for(NetworkInterface n:interfaces){if(!n.isUp()||n.isLoopback())continue;String name=n.getName();if(!(name.startsWith("wlan")||name.startsWith("wifi")||name.startsWith("eth")||name.startsWith("ap")))continue;for(InetAddress address:Collections.list(n.getInetAddresses()))if(address instanceof Inet4Address&&address.isSiteLocalAddress())return address.getHostAddress();}}catch(Exception ignored){}return null;}
     private static String line(InputStream in)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();int ch;while((ch=in.read())!=-1){if(ch=='\n')return b.toString("UTF-8").replace("\r","");if(b.size()>=8192)throw new IOException("Header too long");b.write(ch);}throw new EOFException();}
-    private void handle(Socket s){File temp=null;try(Socket socket=s){InputStream in=new BufferedInputStream(s.getInputStream());OutputStream out=s.getOutputStream();String[] request=line(in).split(" ");if(request.length!=3)return;
+    private void handle(Socket s){File temp=null;Lock operationLock=null;boolean locked=false;try(Socket socket=s){InputStream in=new BufferedInputStream(s.getInputStream());OutputStream out=s.getOutputStream();String[] request=line(in).split(" ");if(request.length!=3)return;
         Map<String,String> headers=new HashMap<>();int headerBytes=0;for(String h;(h=line(in)).length()>0;){headerBytes+=h.length();if(headerBytes>16384)throw new IOException("Headers too long");int p=h.indexOf(':');if(p>0)headers.put(h.substring(0,p).toLowerCase(Locale.ROOT),h.substring(p+1).trim());}
         URI uri=URI.create(request[1]);String prefix="/"+token,rawPath=uri.getRawPath();boolean authorized=uri.getRawQuery()==null&&rawPath!=null&&(rawPath.equals(prefix)||rawPath.startsWith(prefix+"/"));
         if(!authorized){respond(out,403,"text/plain; charset=utf-8",I18n.t("连接已过期，请使用手机上显示的完整地址。").getBytes(StandardCharsets.UTF_8));return;}
         String path=rawPath.substring(prefix.length());if(path.isEmpty())path="/";
         if("GET".equals(request[0])&&"/".equals(path)){try(InputStream asset=context.getAssets().open(I18n.webAsset())){respond(out,200,"text/html; charset=utf-8",read(asset));}return;}
         String origin=headers.get("origin"),host=headers.get("host");if(origin!=null&&!origin.equals("http://"+host)){respond(out,403,"text/plain",new byte[0]);return;}
+        boolean archive=path.equals("/backup")||path.equals("/restore");
+        operationLock=archive?archiveLock.writeLock():archiveLock.readLock();locked=operationLock.tryLock();
+        if(!locked){respond(out,409,"text/plain; charset=utf-8",I18n.t("备份或恢复正在进行，请稍后重试").getBytes(StandardCharsets.UTF_8));return;}
+        if("GET".equals(request[0])&&"/backup".equals(path)){
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=XYU-Music-backup.zip\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            ChunkedOutput chunks=new ChunkedOutput(out);BufferedOutputStream stream=new BufferedOutputStream(chunks,65536);
+            LibraryArchive.write(context,stream,new MusicStore(context).backup());stream.flush();chunks.finish();return;
+        }
+        if("PUT".equals(request[0])&&"/restore".equals(path)){
+            long size;try{size=Long.parseLong(headers.getOrDefault("content-length","-1"));}catch(NumberFormatException e){size=-1;}
+            if(size<=0||size>1024L*1024*1024*1024||headers.containsKey("transfer-encoding")){respond(out,413,"text/plain; charset=utf-8",I18n.t("备份文件超过大小限制").getBytes(StandardCharsets.UTF_8));return;}
+            try{LibraryArchive.read(context,new RequestBody(in,size));edited.run();respond(out,200,"application/json", "{\"restored\":true}".getBytes(StandardCharsets.UTF_8));}
+            catch(Exception e){respond(out,400,"text/plain; charset=utf-8",(I18n.t("恢复失败：")+(e.getMessage()==null?I18n.t("请检查文件和存储空间"):e.getMessage())).getBytes(StandardCharsets.UTF_8));}return;
+        }
         if("GET".equals(request[0])&&"/library".equals(path)){respond(out,200,"application/json; charset=utf-8",WebLibrary.list(context).toString().getBytes(StandardCharsets.UTF_8));return;}
         if(path.startsWith("/tracks/")){
             String[] parts=path.split("/",-1);if(parts.length<3||parts.length>4){respond(out,404,"text/plain",new byte[0]);return;}
@@ -63,7 +79,26 @@ public class UploadServer implements AutoCloseable {
         temp=new File(dir,UUID.randomUUID()+".part");try(OutputStream file=new FileOutputStream(temp)){byte[] buf=new byte[65536];long left=length;while(left>0){int n=in.read(buf,0,(int)Math.min(left,buf.length));if(n<0)throw new EOFException();file.write(buf,0,n);left-=n;}}
         try{Track.fromFile(temp);}catch(Exception e){respond(out,415,"text/plain; charset=utf-8",I18n.t("无法识别音频，请检查文件是否完整").getBytes(StandardCharsets.UTF_8));return;}
         File dest=new File(dir,UUID.randomUUID()+"_"+name);if(!temp.renameTo(dest))throw new IOException(I18n.t("保存失败"));changed.run();respond(out,201,"text/plain; charset=utf-8",I18n.t("已存入 App 音乐文件夹").getBytes(StandardCharsets.UTF_8));
-    }catch(Exception ignored){}finally{clients.remove(s);if(temp!=null)temp.delete();}}
+    }catch(Exception ignored){}finally{if(locked)operationLock.unlock();clients.remove(s);if(temp!=null)temp.delete();}}
+    private static final class RequestBody extends FilterInputStream {
+        private long remaining;
+        RequestBody(InputStream in,long length){super(in);remaining=length;}
+        @Override public int read()throws IOException{byte[] b=new byte[1];return read(b,0,1)==-1?-1:b[0]&255;}
+        @Override public int read(byte[] b,int offset,int length)throws IOException{
+            if(length==0)return 0;if(remaining==0)return -1;
+            int n=in.read(b,offset,(int)Math.min(length,remaining));if(n<0)throw new EOFException("Incomplete backup upload");remaining-=n;return n;
+        }
+        @Override public void close(){} // The socket remains open for the response.
+    }
+    private static final class ChunkedOutput extends OutputStream {
+        private final OutputStream out;
+        ChunkedOutput(OutputStream out){this.out=out;}
+        @Override public void write(int value)throws IOException{write(new byte[]{(byte)value});}
+        @Override public void write(byte[] data,int offset,int length)throws IOException{
+            if(length==0)return;out.write((Integer.toHexString(length)+"\r\n").getBytes(StandardCharsets.US_ASCII));out.write(data,offset,length);out.write(new byte[]{13,10});
+        }
+        void finish()throws IOException{out.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));out.flush();}
+    }
     private static byte[] read(InputStream in)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];for(int n;(n=in.read(b))!=-1;)out.write(b,0,n);return out.toByteArray();}
     private static void respond(OutputStream out,int status,String type,byte[] body)throws IOException{out.write(("HTTP/1.1 "+status+" "+(status<300?"OK":"Error")+"\r\nContent-Type: "+type+"\r\nContent-Length: "+body.length+"\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; form-action 'none'; frame-ancestors 'none'\r\n\r\n").getBytes(StandardCharsets.UTF_8));out.write(body);out.flush();}
     public void close(){localName.close();try{server.close();}catch(IOException ignored){}for(Socket s:clients)try{s.close();}catch(IOException ignored){}workers.shutdownNow();}

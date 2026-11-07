@@ -46,6 +46,8 @@ final class BottomSheetDialog extends Dialog {
             }
         }
         ScrollView scroll=new ScrollView(getContext());scroll.setVerticalScrollBarEnabled(false);scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
+        if(builder.items!=null&&builder.context instanceof MainActivity)
+            ((MainActivity)builder.context).restoreDialogScroll(scroll,"choices:"+builder.title+":"+java.util.Arrays.toString(builder.items),0);
         if(!builder.buttonLabels.isEmpty()){
             LinearLayout footer=new LinearLayout(getContext());footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(0,dp(12),0,0);
             for(int which:new int[]{DialogInterface.BUTTON_NEUTRAL,DialogInterface.BUTTON_NEGATIVE,DialogInterface.BUTTON_POSITIVE}){

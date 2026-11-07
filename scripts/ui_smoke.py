@@ -30,8 +30,8 @@ if __name__=='__main__':
     screen('02-home.png')
     menu('上传音乐（Web）');click('开启网页上传')
     address=next(t for t in texts() if t.startswith('http://'))
-    assert re.search(r'/[1-9][0-9]{4}$',address),address
+    assert re.search(r'/[1-9][0-9]{3}$',address),address
     adb('forward','tcp:18080','tcp:8080')
     Path('/private/tmp/xyu-upload-url').write_text(re.sub(r'http://[^/]+','http://127.0.0.1:18080',address))
     screen('06-upload.png')
-    print('PASS: Android 16 launch, welcome, upload page and five-digit token',flush=True)
+    print('PASS: Android 16 launch, welcome, upload page and four-digit token',flush=True)

@@ -255,3 +255,11 @@ adb shell am instrument -w com.xyu.music.test/com.xyu.music.FeatureChecks
 - assembleDebug、lintDebug 通过。
 - 新增 scripts/smoke_scroll_bounds.py：在 Android 16 上滑动首页、音乐库、播放列表、设置，对滚动前后底部区域解码像素进行比较，四页均保持一致。首页内容确实发生滚动。
 - 已查看修复后的截图 doc/screenshots/bottom-clipping-fixed-0.1.png，无列表内容穿透到底部导航。
+
+## 2026-11-07 Web 备份与恢复
+
+- 手机设置与欢迎页恢复入口改为打开 Web 接收页；网页新增中英法三语“备份与恢复”标签。
+- `GET /<token>/backup` 使用 chunked ZIP 下载，不在手机生成 ZIP 文件；`PUT /<token>/restore` 流式接收、解压并校验，完整上传后再应用设置。
+- Android 16 专用模拟器集成测试通过：下载响应与 ZIP 条目、恢复音频字节一致、设置恢复、重复恢复不增加文件、错误 token、跨站 Origin、路径穿越、HTTP body 截断、暂存目录清理。
+- 测试入口：`adb shell am instrument -w -e webBackup true com.xyu.music.test/com.xyu.music.FeatureChecks`。
+- 大于 2 GB 的真实备份、低存储设备及真实 Wi-Fi 长时间传输尚未实测。
