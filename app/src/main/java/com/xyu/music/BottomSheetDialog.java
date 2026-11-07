@@ -16,12 +16,12 @@ import java.util.*;
 final class BottomSheetDialog extends Dialog {
     private final Map<Integer,Button> buttons=new HashMap<>();
     private final int[] colors;
-    private static final int WHITE=0xFFF8F3FF,MUTED=0xFFBCAED6;
+    private final int WHITE,MUTED;
     private int dp(int value){return Math.round(value*getContext().getResources().getDisplayMetrics().density);}
     private TextView text(CharSequence value,int size,int color){TextView view=new TextView(getContext());view.setText(value);view.setTextSize(size);view.setTextColor(color);view.setGravity(Gravity.CENTER_VERTICAL);return view;}
     private LinearLayout column(){LinearLayout view=new LinearLayout(getContext());view.setOrientation(LinearLayout.VERTICAL);return view;}
     private BottomSheetDialog(Builder builder){
-        super(builder.context);requestWindowFeature(Window.FEATURE_NO_TITLE);colors=MainActivity.themeColors(builder.context);
+        super(builder.context);requestWindowFeature(Window.FEATURE_NO_TITLE);colors=MainActivity.themeColors(builder.context);WHITE=MainActivity.primaryText(builder.context);MUTED=MainActivity.secondaryText(builder.context);
         LinearLayout root=new LinearLayout(getContext()){
             @Override protected void onMeasure(int width,int height){int cap=(int)(getResources().getDisplayMetrics().heightPixels*.75f);if(MeasureSpec.getMode(height)!=MeasureSpec.UNSPECIFIED)cap=Math.min(cap,MeasureSpec.getSize(height));super.onMeasure(width,MeasureSpec.makeMeasureSpec(cap,MeasureSpec.AT_MOST));}
         };
@@ -53,7 +53,7 @@ final class BottomSheetDialog extends Dialog {
             for(int which:new int[]{DialogInterface.BUTTON_NEUTRAL,DialogInterface.BUTTON_NEGATIVE,DialogInterface.BUTTON_POSITIVE}){
                 if(!builder.buttonLabels.containsKey(which))continue;
                 Button button=new Button(getContext());button.setAllCaps(false);button.setText(builder.buttonLabels.get(which));button.setTextSize(14);button.setMinWidth(0);button.setMinimumWidth(0);button.setPadding(dp(8),dp(8),dp(8),dp(8));
-                boolean destructive=which==DialogInterface.BUTTON_POSITIVE&&I18n.t("删除").contentEquals(builder.buttonLabels.get(which));button.setTextColor(destructive?0xFFFF969B:which==DialogInterface.BUTTON_POSITIVE?colors[1]:WHITE);button.setBackground(ripple());button.setMinHeight(dp(48));
+                boolean destructive=which==DialogInterface.BUTTON_POSITIVE&&I18n.t("删除").contentEquals(builder.buttonLabels.get(which));button.setTextColor(destructive?(MainActivity.lightTheme(getContext())?0xFFB42335:0xFFFF969B):which==DialogInterface.BUTTON_POSITIVE?colors[1]:WHITE);button.setBackground(ripple());button.setMinHeight(dp(48));
                 button.setOnClickListener(v->{DialogInterface.OnClickListener action=builder.buttonActions.get(which);if(action!=null)action.onClick(this,which);dismiss();});buttons.put(which,button);footer.addView(button,new LinearLayout.LayoutParams(0,-2,1));
             }
             root.addView(footer);

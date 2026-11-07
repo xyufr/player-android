@@ -10,7 +10,7 @@ import android.view.View;
 /** Shared borderless surfaces: soft light at the top, rounded silhouette and quiet depth. */
 final class CardStyle {
     static int mix(int a,int b,float amount){return Color.rgb(Math.round(Color.red(a)*(1-amount)+Color.red(b)*amount),Math.round(Color.green(a)*(1-amount)+Color.green(b)*amount),Math.round(Color.blue(a)*(1-amount)+Color.blue(b)*amount));}
-    static GradientDrawable background(int base,float radius){GradientDrawable drawable=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{mix(base,Color.WHITE,.075f),base,mix(base,Color.BLACK,.10f)});drawable.setCornerRadius(radius);return drawable;}
+    static GradientDrawable background(int base,float radius){if(Color.red(base)>200&&Color.green(base)>200&&Color.blue(base)>200){GradientDrawable flat=new GradientDrawable();flat.setColor(base);flat.setCornerRadius(radius);return flat;}GradientDrawable drawable=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{mix(base,Color.WHITE,.075f),base,mix(base,Color.BLACK,.10f)});drawable.setCornerRadius(radius);return drawable;}
     static void apply(View view,int base,int accent,int radius){
         float density=view.getResources().getDisplayMetrics().density;
         decorate(view,background(base,radius*density),accent,3,0x60000000,0x70000000);
