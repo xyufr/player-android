@@ -23,12 +23,21 @@ import java.util.concurrent.*;
 import java.util.zip.*;
 
 public class MainActivity extends Activity {
-    private int BG=0xFF0C0923,ACCENT=0xFFCC54FF,SECOND=0xFF4D42EA,PANEL=0xFF211A44;
+    private int BG=0xFF522887,ACCENT=0xFFCC54FF,SECOND=0xFF4D42EA,PANEL=0xFF633798;
     private int WHITE=0xFFF8F3FF,MUTED=0xFFBCAED6;
     private static final int DEFAULT_THEME_INDEX=2;
     private static final int DEFAULT_ROW_HEIGHT_DP=52;
     private static final String[] THEMES={"紫色炫影","深蓝湖光","青绿渐变","玫瑰粉","日落橙","极夜黑","Light"};
-    private static final int[][] PALETTES={{0xFF0C0923,0xFFCC54FF,0xFF4D42EA,0xFF211A44},{0xFF07142B,0xFF529CFF,0xFF124BD5,0xFF12294A},{0xFF061E22,0xFF4AE3BD,0xFF168893,0xFF123738},{0xFF200D24,0xFFFF7DC7,0xFFA83A98,0xFF3C1B3D},{0xFF241016,0xFFFFAB55,0xFFDD4B58,0xFF442329},{0xFF0C0D14,0xFFBBBDE0,0xFF51556E,0xFF22232F},{0xFFF5F7F8,0xFF006B57,0xFF175C75,0xFFFFFFFF}};
+    // Background, accent, secondary accent, panel. Colored themes keep a visible hue across surfaces.
+    private static final int[][] PALETTES={
+        {0xFF522887,0xFFCC54FF,0xFF4D42EA,0xFF633798},
+        {0xFF174777,0xFF529CFF,0xFF124BD5,0xFF285887},
+        {0xFF10594F,0xFF4AE3BD,0xFF168893,0xFF22695F},
+        {0xFF792D59,0xFFFF7DC7,0xFFA83A98,0xFF8A3D69},
+        {0xFF803D1C,0xFFFFAB55,0xFFDD4B58,0xFF904D2C},
+        {0xFF0C0D14,0xFFBBBDE0,0xFF51556E,0xFF22232F},
+        {0xFFF5F7F8,0xFF006B57,0xFF175C75,0xFFFFFFFF}
+    };
     private LinearLayout root,body;private TextView elapsed,playButton;
     private final Map<String,Integer> listScrollPositions=new HashMap<>();
     private ScrollView pageScroll;
@@ -652,7 +661,7 @@ public class MainActivity extends Activity {
             p.setStrokeWidth(dp(2));p.setStyle(Paint.Style.STROKE);for(int i=0;i<4;i++){Path wave=new Path();float base=h*(.85f+i*.04f);wave.moveTo(0,base);wave.cubicTo(w*.35f,base-h*.35f,w*.65f,base+h*.2f,w,base-h*.15f);p.setColor(i%2==0?ACCENT:SECOND);c.drawPath(wave,p);}p.setStyle(Paint.Style.FILL);
         }
     }
-    private class ThemePreview extends View {final Paint p=new Paint(3);final int[] colors;ThemePreview(int[] colors){super(MainActivity.this);this.colors=colors;}protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new LinearGradient(0,0,w,h,new int[]{colors[0],Color.red(colors[0])>200?CardStyle.mix(colors[0],colors[1],.08f):colors[2],colors[0]},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);for(int i=0;i<5;i++){Path wave=new Path();float base=h*(.6f+i*.06f);wave.moveTo(0,base);wave.cubicTo(w*.4f,base-h*.3f,w*.6f,base+h*.2f,w,base-h*.15f);wave.lineTo(w,h);wave.lineTo(0,h);wave.close();p.setColor(colors[1]);p.setAlpha(Color.red(colors[0])>200?8+i*5:35+i*15);c.drawPath(wave,p);}p.setAlpha(255);}}
+    private class ThemePreview extends View {final Paint p=new Paint(3);final int[] colors;ThemePreview(int[] colors){super(MainActivity.this);this.colors=colors;}protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();p.setShader(new LinearGradient(0,0,w,h,new int[]{colors[0],CardStyle.mix(colors[0],colors[3],.35f),colors[0]},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);for(int i=0;i<5;i++){Path wave=new Path();float base=h*(.6f+i*.06f);wave.moveTo(0,base);wave.cubicTo(w*.4f,base-h*.3f,w*.6f,base+h*.2f,w,base-h*.15f);wave.lineTo(w,h);wave.lineTo(0,h);wave.close();p.setColor(colors[1]);p.setAlpha(Color.red(colors[0])>200?8+i*5:35+i*15);c.drawPath(wave,p);}p.setAlpha(255);}}
     private interface LevelChanged {void accept(int value);}
     private class VerticalSlider extends View {final Paint p=new Paint(3);final int min,max;int value;final LevelChanged changed;VerticalSlider(int min,int max,int value,LevelChanged changed){super(MainActivity.this);this.min=min;this.max=max;this.value=value;this.changed=changed;setFocusable(true);}protected void onDraw(Canvas c){float x=getWidth()/2f,top=dp(12),bottom=getHeight()-dp(12),y=bottom-(value-min)/(float)(max-min)*(bottom-top);p.setStrokeWidth(dp(3));p.setColor(SECOND);c.drawLine(x,top,x,bottom,p);p.setColor(ACCENT);c.drawLine(x,y,x,bottom,p);p.setColor(WHITE);c.drawCircle(x,y,dp(6),p);}public boolean onTouchEvent(android.view.MotionEvent event){getParent().requestDisallowInterceptTouchEvent(true);float fraction=1-(event.getY()-dp(12))/(getHeight()-dp(24));value=min+Math.round(Math.max(0,Math.min(1,fraction))*(max-min));changed.accept(value);invalidate();if(event.getAction()==MotionEvent.ACTION_UP){performClick();getParent().requestDisallowInterceptTouchEvent(false);}return true;}public boolean performClick(){super.performClick();return true;}public boolean onKeyDown(int key,android.view.KeyEvent e){if(key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){value=Math.max(min,Math.min(max,value+(key==KeyEvent.KEYCODE_DPAD_UP?100:-100)));changed.accept(value);invalidate();return true;}return super.onKeyDown(key,e);}}
 }
