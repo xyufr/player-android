@@ -32,7 +32,7 @@ final class LyricsView extends ScrollView {
         else for(LrcLyrics.Line line:lines){TextView text=row(line.text.isEmpty()?"♪":line.text);text.setAlpha(.65f);rows.add(text);content.addView(text,new LinearLayout.LayoutParams(-1,-2));}
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    private TextView row(String value){TextView text=new TextView(getContext());text.setText(value);text.setTextSize(17);text.setTextColor(muted);text.setGravity(Gravity.CENTER);text.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);text.setHorizontallyScrolling(false);text.setMinHeight(dp(52));text.setPadding(dp(14),dp(12),dp(14),dp(12));return text;}
+    private TextView row(String value){TextView text=new TextView(getContext());text.setText(value);text.setTextSize(17);text.setTypeface(Typeface.SERIF);text.setTextColor(muted);text.setGravity(Gravity.CENTER);text.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);text.setHorizontallyScrolling(false);text.setMinHeight(dp(52));text.setPadding(dp(14),dp(12),dp(14),dp(12));return text;}
     void position(long millis,boolean playing){
         this.playing=playing;
         if(lines.isEmpty())return;
@@ -64,7 +64,7 @@ final class LyricsView extends ScrollView {
     }
     private void highlight(int index,boolean active){
         TextView row=rows.get(index);row.animate().cancel();if(row.getTag() instanceof ValueAnimator)((ValueAnimator)row.getTag()).cancel();
-        row.setTypeface(null,active?Typeface.BOLD:Typeface.NORMAL);row.setSelected(active);
+        row.setTypeface(Typeface.SERIF,active?Typeface.BOLD:Typeface.NORMAL);row.setSelected(active);
         row.setTextSize(active?23:17);row.setScaleX(1f);row.setScaleY(1f);
         row.animate().alpha(active?1f:.65f).setDuration(320).setInterpolator(new DecelerateInterpolator()).start();
         ValueAnimator color=ValueAnimator.ofArgb(row.getCurrentTextColor(),active?accent:muted);color.setDuration(320);color.addUpdateListener(animation->row.setTextColor((int)animation.getAnimatedValue()));row.setTag(color);color.start();

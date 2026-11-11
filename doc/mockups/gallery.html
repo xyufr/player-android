@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XYU Music 画廊方案</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#DEDFDB;--note:#55585F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;padding:32px 16px 48px;color:#17181C}
+.board{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;max-width:1400px;margin:0 auto}
+figure{width:300px}
+figcaption{font-size:13px;color:var(--note);margin-top:12px;line-height:1.6}
+figcaption b{display:block;font-family:"Noto Serif SC","Songti SC",serif;font-size:16px;color:#17181C;font-weight:700}
+.phone{width:300px;height:640px;border-radius:30px;overflow:hidden;position:relative;background:var(--wall);color:var(--ink);
+  --wall:#F4F4F1;--ink:#17181C;--soft:#6C6F76;--line:#DCDDD8;--mat:#FFFFFF;--accent:#1F3FD6;--on:#FFFFFF;border:1px solid #C9CAC5}
+.phone.night{--wall:#121317;--ink:#ECEAE4;--soft:#8D9098;--line:#2A2C33;--mat:#1B1D23;--accent:#F0B429;--on:#17181C;border-color:#000}
+.serif{font-family:"Noto Serif SC","Songti SC",serif}
+.status{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-size:11px;color:var(--soft)}
+.top{display:flex;align-items:center;gap:12px;padding:6px 20px 0;height:40px}
+.top b{flex:1;font-size:20px;font-weight:700;white-space:nowrap}
+.top svg{flex:none}
+.top svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round}
+.h1{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.15;padding:10px 20px 0}
+.sub{font-size:12px;color:var(--soft);padding:4px 20px 0}
+.art{display:block;width:100%;height:100%}
+.frame{background:var(--mat);border:1px solid var(--line)}
+.label{font-size:11px;color:var(--soft);line-height:1.55}
+.label strong{display:block;font-size:15px;color:var(--ink);font-weight:700}
+.links{display:flex;gap:18px;padding:16px 20px 0;font-size:13px}
+.links span{padding-bottom:5px;border-bottom:1px solid var(--line);color:var(--ink)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;padding:20px 20px 6px}
+.sec .serif{font-size:17px;font-weight:700}
+.sec small{font-size:11px;color:var(--soft)}
+.row{display:flex;align-items:center;gap:12px;padding:7px 20px}
+.row .thumb{width:42px;height:42px;flex:none}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t i{font-style:normal;font-size:11px;color:var(--soft)}
+.row .d{font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums}
+.row.now .t b{color:var(--accent)}
+.nav{position:absolute;left:0;right:0;bottom:0;height:54px;display:flex;border-top:1px solid var(--line);background:var(--wall)}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:10px;color:var(--soft)}
+.nav div.on{color:var(--ink)}
+.nav div::before{content:"";width:4px;height:4px;border-radius:50%;background:transparent}
+.nav div.on::before{background:var(--accent)}
+.ctl{display:flex;align-items:center;justify-content:space-between;padding:14px 26px 0}
+.ctl svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.play{width:58px;height:58px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center}
+.play svg{stroke:none;fill:var(--wall);width:20px;height:20px}
+.bar{margin:16px 20px 0;height:1px;background:var(--line);position:relative}
+.bar::before{content:"";position:absolute;left:0;top:-1px;height:3px;width:38%;background:var(--accent)}
+.bar::after{content:"";position:absolute;left:38%;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-left:-4px}
+.times{display:flex;justify-content:space-between;padding:8px 20px 0;font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums}
+.verse{padding:18px 20px 0;font-size:14px;line-height:2;color:var(--soft)}
+.verse em{font-style:normal;color:var(--ink);font-size:17px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;padding:12px 20px 0}
+.stack{position:relative;aspect-ratio:1}
+.stack .frame{position:absolute;padding:6px}
+.stack .frame:nth-child(1){inset:0 14px 14px 0;transform:rotate(-3deg)}
+.stack .frame:nth-child(2){inset:10px 0 0 12px}
+.cap{margin-top:8px;font-size:11px;color:var(--soft)}
+.cap b{display:block;font-size:14px;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="board">
+
+<figure>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>5G ▮</span></div>
+  <div class="top"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h10"/></svg><b class="serif">今日展出</b><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></div>
+  <div style="display:flex;gap:14px;padding:12px 20px 0;align-items:flex-end">
+    <div class="frame" style="width:176px;height:212px;padding:10px"><svg class="art" data-seed="11" data-w="156" data-h="192"></svg></div>
+    <div class="label" style="padding-bottom:4px"><strong class="serif">夏夜的河</strong>林间<br>《慢板》<br>3:42<br><span style="display:inline-block;margin-top:10px;color:var(--accent);border-bottom:1px solid var(--accent)">播放</span></div>
+  </div>
+  <div class="links"><span>最近播放</span><span>我喜欢</span><span>播放列表</span><span>上传</span></div>
+  <div class="sec"><span class="serif">最近添加</span><small>导入</small></div>
+  <div class="row now"><div class="thumb frame" style="padding:3px"><svg class="art" data-seed="23"></svg></div><div class="t"><b>Été français</b><i>Artiste inconnu</i></div><span class="d">4:05</span></div>
+  <div class="row"><div class="thumb frame" style="padding:3px"><svg class="art" data-seed="37"></svg></div><div class="t"><b>山间来信</b><i>未知歌手</i></div><span class="d">2:58</span></div>
+  <div class="row"><div class="thumb frame" style="padding:3px"><svg class="art" data-seed="41"></svg></div><div class="t"><b>Paper Moon</b><i>Quiet Hours</i></div><span class="d">5:11</span></div>
+  <div class="row"><div class="thumb frame" style="padding:3px"><svg class="art" data-seed="58"></svg></div><div class="t"><b>慢板</b><i>林间</i></div><span class="d">3:20</span></div>
+  <div class="nav"><div class="on">首页</div><div>播放列表</div><div>正在播放</div><div>音乐库</div><div>设置</div></div>
+</div>
+<figcaption><b>首页：今日展出</b>标题收进标题栏。推荐歌曲像一幅挂在墙上的画，旁边是展签。快捷入口退成一行文字链接。</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>5G ▮</span></div>
+  <div class="top"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg><b class="serif">正在播放</b><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="12" cy="19" r=".6"/></svg></div>
+  <div style="padding:8px 30px 0"><div class="frame" style="padding:16px;aspect-ratio:1"><svg class="art" data-seed="11"></svg></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:16px 20px 0">
+    <div class="label"><strong class="serif" style="font-size:22px">夏夜的河</strong>林间 ，《慢板》</div>
+    <svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.6;margin-top:6px"><path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.5C19 15.6 12 20 12 20z"/></svg>
+  </div>
+  <div class="bar"></div>
+  <div class="times"><span>1:24</span><span>3:42</span></div>
+  <div class="ctl">
+    <svg viewBox="0 0 24 24"><path d="M4 8h12l-3-3M20 16H8l3 3"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6zM6 6v12"/></svg>
+    <div class="play"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></div>
+    <svg viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM18 6v12"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2 5M5 18v-4h4"/></svg>
+  </div>
+  <div class="verse serif">河水把月亮带走了一半<br><em>剩下的一半留给我们</em><br>风从对岸慢慢走过来</div>
+</div>
+<figcaption><b>正在播放</b>封面装在白色卡纸里，下面是展签式的歌名。进度是一条细线，歌词按诗行排版。</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>5G ▮</span></div>
+  <div class="top"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h10"/></svg><b class="serif">播放列表</b><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+  <div class="grid">
+    <div><div class="stack"><div class="frame"><svg class="art" data-seed="52"></svg></div><div class="frame"><svg class="art" data-seed="53"></svg></div></div><div class="cap"><b class="serif">我喜欢</b>24 首</div></div>
+    <div><div class="stack"><div class="frame"><svg class="art" data-seed="64"></svg></div><div class="frame"><svg class="art" data-seed="65"></svg></div></div><div class="cap"><b class="serif">工作专注</b>18 首</div></div>
+    <div><div class="stack"><div class="frame"><svg class="art" data-seed="76"></svg></div><div class="frame"><svg class="art" data-seed="77"></svg></div></div><div class="cap"><b class="serif">放松睡眠</b>9 首</div></div>
+    <div><div class="stack"><div class="frame"><svg class="art" data-seed="88"></svg></div><div class="frame"><svg class="art" data-seed="89"></svg></div></div><div class="cap"><b class="serif">旅行</b>31 首</div></div>
+  </div>
+  <div class="nav"><div>首页</div><div class="on">播放列表</div><div>正在播放</div><div>音乐库</div><div>设置</div></div>
+</div>
+<figcaption><b>播放列表：系列</b>每个歌单是一叠画，最上面两张来自歌单里的歌曲封面。</figcaption>
+</figure>
+
+<figure>
+<div class="phone night">
+  <div class="status"><span>9:41</span><span>5G ▮</span></div>
+  <div class="top"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg><b class="serif">正在播放</b><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="12" cy="19" r=".6"/></svg></div>
+  <div style="padding:8px 30px 0"><div class="frame" style="padding:16px;aspect-ratio:1"><svg class="art" data-seed="37" data-night="1"></svg></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:16px 20px 0">
+    <div class="label"><strong class="serif" style="font-size:22px">山间来信</strong>未知歌手</div>
+    <svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:var(--accent);stroke:var(--accent);stroke-width:1.6;margin-top:6px"><path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.5C19 15.6 12 20 12 20z"/></svg>
+  </div>
+  <div class="bar"></div>
+  <div class="times"><span>1:07</span><span>2:58</span></div>
+  <div class="ctl">
+    <svg viewBox="0 0 24 24"><path d="M4 8h12l-3-3M20 16H8l3 3"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6zM6 6v12"/></svg>
+    <div class="play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></div>
+    <svg viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM18 6v12"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2 5M5 18v-4h4"/></svg>
+  </div>
+  <div class="verse serif">信里夹着一片叶子<br><em>是你那边的秋天</em><br>我把它压在琴谱下面</div>
+</div>
+<figcaption><b>深色：夜场</b>同一套布局换成深色墙面，画作颜色不变，强调色随主题变化。</figcaption>
+</figure>
+
+</div>
+<script>
+// Each song gets its own cut-paper composition; the same seed always paints the same picture.
+const PIGMENT=["#1F3FD6","#E5482D","#F0B429","#F2A7B8","#1F6B4F","#17181C"],PAPER=["#EDE7DA","#F7F5EF","#DCE3E8","#F3D9C9"];
+function rng(seed){let s=seed*2654435761>>>0;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+function paint(svg){
+  const r=rng(+svg.dataset.seed),W=100,H=svg.dataset.h?Math.round(100*svg.dataset.h/svg.dataset.w):100;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("preserveAspectRatio","xMidYMid slice");
+  const pick=a=>a[Math.floor(r()*a.length)],colors=[...PIGMENT].sort(()=>r()-.5);
+  let out=`<rect width="${W}" height="${H}" fill="${pick(PAPER)}"/>`;
+  const x=20+r()*60,y=H*(.25+r()*.4),R=22+r()*18;
+  out+=r()<.5?`<circle cx="${x}" cy="${y}" r="${R}" fill="${colors[0]}"/>`:`<path d="M${x-R} ${y}a${R} ${R} 0 0 1 ${R*2} 0z" fill="${colors[0]}"/>`;
+  const bx=r()*50,by=H*(.45+r()*.3),bw=30+r()*40,bh=H*(.18+r()*.2);
+  out+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="${colors[1]}" transform="rotate(${r()*16-8} ${bx+bw/2} ${by+bh/2})"/>`;
+  const lx=10+r()*50,ly=H*(.15+r()*.5),s=14+r()*10;
+  out+=`<path d="M${lx} ${ly}c${s} ${-s*1.2} ${s*2} ${s*.4} ${s*1.4} ${s*1.5}c${-s*.5} ${s} ${-s*2} ${s*.8} ${-s*2} ${-s*.2}c0 ${-s*.6} ${s*.3} ${-s} ${s*.6} ${-s*1.3}z" fill="${colors[2]}"/>`;
+  out+=`<path d="M${r()*30} ${H*(.2+r()*.6)}q${30+r()*20} ${-30+r()*60} ${60+r()*30} ${r()*20-10}" fill="none" stroke="${colors[3]}" stroke-width="${2+r()*3}" stroke-linecap="round"/>`;
+  out+=`<circle cx="${15+r()*70}" cy="${H*(.1+r()*.8)}" r="${3+r()*4}" fill="${colors[4]}"/>`;
+  svg.innerHTML=out;
+}
+document.querySelectorAll("svg.art").forEach(paint);
+</script>
+</body>
+</html>

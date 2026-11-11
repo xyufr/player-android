@@ -19,7 +19,7 @@ final class CardStyle {
     }
     private static void decorate(View view,int base,int accent,int radius,int edge){
         float density=view.getResources().getDisplayMetrics().density;
-        GradientDrawable surface=background(base,radius*density);surface.setStroke(Math.max(1,Math.round(density)),edge);
+        GradientDrawable surface=background(base,Math.min(radius,6)*density);surface.setStroke(Math.max(1,Math.round(density)),edge);
         view.setBackground(new RippleDrawable(ColorStateList.valueOf((accent&0x00FFFFFF)|0x22000000),surface,null));
         view.setClipToOutline(true);view.setElevation(0);view.setStateListAnimator(null);
     }

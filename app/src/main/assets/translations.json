@@ -1,4 +1,6 @@
 {
+  "今日展出": {"en": "On view today", "fr": "À l’affiche"},
+  "播放": {"en": "Play", "fr": "Lire"},
   "退出应用": {"en": "Exit app", "fr": "Quitter l’application"},
   "播放列表图标": {"en": "Playlist icon", "fr": "Icône de playlist"},
   "选择图标图片": {"en": "Choose icon image", "fr": "Choisir une image"},

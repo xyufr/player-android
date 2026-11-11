@@ -58,7 +58,6 @@ public class MainActivity extends Activity {
     private boolean dragging=false,scanning=false,lyricsVisible=false;private UploadServer upload;
     private ArrayList<LrcLyrics.Line> lyrics=new ArrayList<>();private String plainLyrics="";
     private FrameLayout homeHero;
-    private CoverFrame cover;
     private LinearLayout heroDots;
     private final ArrayList<FeaturedMusic> heroSlides=new ArrayList<>();
     private String featuredUri="";
@@ -80,13 +79,10 @@ public class MainActivity extends Activity {
     private void showHeroSlide(int index,int direction){
         if(homeHero==null||heroSlides.isEmpty())return;
         heroIndex=(index+5)%5;FeaturedMusic selected=heroSlides.get(heroIndex%heroSlides.size());featuredUri=selected.track.uri;
-        FrameLayout hero=homeHero;FrameLayout content=new FrameLayout(this);
-        if(selected.artwork!=null){ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageBitmap(selected.artwork);content.addView(image,new FrameLayout.LayoutParams(-1,-1));}
-        else content.addView(new Art(selected.track.title.hashCode(),false),new FrameLayout.LayoutParams(-1,-1));
-        View shade=new View(this);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xD9000000,0x8C000000,0x26000000}));content.addView(shade,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout copy=column();copy.setPadding(dp(20),dp(20),dp(20),0);
-        TextView name=rawTitle(selected.track.title,23);name.setTextColor(0xFFF8F3FF);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);copy.addView(name);gap(copy,4);
-        TextView artist=rawText(selected.track.artist+I18n.t("   ·   ▶ 播放"),13,0xFFF8F3FF);artist.setSingleLine();artist.setEllipsize(TextUtils.TruncateAt.END);copy.addView(artist);content.addView(copy,new FrameLayout.LayoutParams(-1,-1));content.addView(new Corners(),new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout hero=homeHero;View picture;
+        if(selected.artwork!=null){ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageBitmap(selected.artwork);picture=image;}
+        else picture=new Art(selected.track.title.hashCode(),false);
+        View content=heroPiece(picture,selected.track.title,new String[]{selected.track.artist,"《"+selected.track.album+"》",Track.time(selected.track.duration)},true);
         for(int i=hero.getChildCount()-1;i>=0;i--)if(hero.getChildAt(i)!=heroDots)hero.removeViewAt(i);hero.addView(content,0,new FrameLayout.LayoutParams(-1,-1));content.setAlpha(.65f);content.setTranslationX(dp(24)*direction);content.animate().alpha(1).translationX(0).setDuration(220).start();
         hero.setContentDescription(I18n.t("我的音乐，播放：")+selected.track.title);
         hero.setOnClickListener(v->{ArrayList<Track> songs=appTracks(tracks);songs.sort(Track.NAME_ORDER);for(int i=0;i<songs.size();i++)if(songs.get(i).uri.equals(selected.track.uri)){play(songs,i);return;}scan();});
@@ -94,7 +90,7 @@ public class MainActivity extends Activity {
     }
     private void updateHeroDots(){if(heroDots==null)return;for(int i=0;i<5;i++){
         FrameLayout target=(FrameLayout)heroDots.getChildAt(i);View dot=target.getChildAt(0);boolean active=i==heroIndex;
-        GradientDrawable fill=new GradientDrawable();fill.setCornerRadius(dp(2));fill.setColor(active?ACCENT:0x80FFFFFF);dot.setBackground(fill);dot.setScaleX(active?1f:.5f);target.setSelected(active);
+        GradientDrawable fill=new GradientDrawable();fill.setCornerRadius(dp(2));fill.setColor(active?ACCENT:line());dot.setBackground(fill);dot.setScaleX(active?1f:.5f);target.setSelected(active);
     }}
     private void addHeroControls(FrameLayout hero){
         hero.setOnTouchListener((v,event)->{
@@ -107,10 +103,10 @@ public class MainActivity extends Activity {
             }
         });
         heroDots=row();heroDots.setGravity(Gravity.CENTER);
-        for(int i=0;i<5;i++){final int index=i;FrameLayout target=new FrameLayout(this);View dot=new View(this);target.addView(dot,new FrameLayout.LayoutParams(dp(18),dp(3),Gravity.CENTER));target.setContentDescription(I18n.t("我的音乐")+" "+(i+1)+" / 5");target.setFocusable(true);target.setOnClickListener(v->showHeroSlide(index,Integer.compare(index,heroIndex)));heroDots.addView(target,new LinearLayout.LayoutParams(dp(28),dp(32)));}
-        FrameLayout.LayoutParams dotsParams=new FrameLayout.LayoutParams(-2,dp(32),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);dotsParams.bottomMargin=dp(4);hero.addView(heroDots,dotsParams);updateHeroDots();
+        for(int i=0;i<5;i++){final int index=i;FrameLayout target=new FrameLayout(this);View dot=new View(this);target.addView(dot,new FrameLayout.LayoutParams(dp(12),dp(3),Gravity.CENTER));target.setContentDescription(I18n.t("我的音乐")+" "+(i+1)+" / 5");target.setFocusable(true);target.setOnClickListener(v->showHeroSlide(index,Integer.compare(index,heroIndex)));heroDots.addView(target,new LinearLayout.LayoutParams(dp(20),dp(32)));}
+        FrameLayout.LayoutParams dotsParams=new FrameLayout.LayoutParams(-2,dp(32),Gravity.BOTTOM|Gravity.START);dotsParams.leftMargin=dp(182);hero.addView(heroDots,dotsParams);updateHeroDots();
     }
-    private final Runnable pulse=new Runnable(){public void run(){PlaybackService p=PlaybackService.instance;if(p!=null){Track t=p.current();if(wave!=null&&activityVisible){wave.setPlaybackState(p.playing(),p.position());if(waveStatus!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){setText(waveStatus,wave.captureStatus());waveStatus.setVisibility(wave.captureStatus().isEmpty()?View.GONE:View.VISIBLE);}}setText(playButton,p.playing()?"Ⅱ":"▶");if(cover!=null&&t!=null&&p.ready&&t.duration>0&&!dragging)cover.setProgress(p.position()/(float)t.duration);if(seek!=null&&p.ready&&!dragging){seek.setMax((int)t.duration);seek.setProgress(p.position());setText(elapsed,Track.time(p.position()));}if(page.equals("正在播放")&&t!=null&&!observed.equals(t.uri)){render();}if(lyricsView!=null&&t!=null&&activityVisible)lyricsView.position(p.position(),p.playing());}handler.postDelayed(this,250);}};
+    private final Runnable pulse=new Runnable(){public void run(){PlaybackService p=PlaybackService.instance;if(p!=null){Track t=p.current();if(wave!=null&&activityVisible){wave.setPlaybackState(p.playing(),p.position());if(waveStatus!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){setText(waveStatus,wave.captureStatus());waveStatus.setVisibility(wave.captureStatus().isEmpty()?View.GONE:View.VISIBLE);}}setText(playButton,p.playing()?"Ⅱ":"▶");if(seek!=null&&p.ready&&!dragging){seek.setMax((int)t.duration);seek.setProgress(p.position());setText(elapsed,Track.time(p.position()));}if(page.equals("正在播放")&&t!=null&&!observed.equals(t.uri)){render();}if(lyricsView!=null&&t!=null&&activityVisible)lyricsView.position(p.position(),p.playing());}handler.postDelayed(this,250);}};
     @Override public void onCreate(Bundle saved){super.onCreate(saved);store=new MusicStore(this);store.initialize(this);page=store.flag("welcomed",false)?"首页":"欢迎";restoreNavigation(saved);startService(new Intent(this,PlaybackService.class));render();scan();handler.post(pulse);if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);}
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private void setText(TextView v,String text){if(v!=null&&!text.contentEquals(v.getText()))v.setText(text);}
@@ -125,7 +121,7 @@ public class MainActivity extends Activity {
         View decor=window.getDecorView();decor.setSystemUiVisibility((decor.getSystemUiVisibility()&~flags)|(Color.red(colors[0])>200?flags:0));
     }
     private void applyTheme(){int i=Arrays.asList(THEMES).indexOf(store.value("theme",THEMES[DEFAULT_THEME_INDEX]));if(i<0)i=DEFAULT_THEME_INDEX;int[] p=PALETTES[i];BG=p[0];ACCENT=p[1];SECOND=p[2];PANEL=p[3];WHITE=primaryText(this);MUTED=secondaryText(this);themeSystemBars(getWindow(),p);}
-    private GradientDrawable shape(int color,int stroke,int radius){return CardStyle.background(color,dp(radius));}
+    private GradientDrawable shape(int color,int stroke,int radius){return CardStyle.background(color,dp(Math.min(radius,6)));}
     private void balancedSurface(View view,int radius){CardStyle.applyBalanced(view,BG,PANEL,ACCENT,radius);if(view instanceof TextView)((TextView)view).setTextColor(WHITE);}
     private void surface(View view,int radius){CardStyle.apply(view,PANEL,ACCENT,radius);if(view instanceof TextView)((TextView)view).setTextColor(WHITE);}
     private GradientDrawable gradient(int a,int b,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});d.setCornerRadius(dp(radius));return d;}
@@ -134,13 +130,18 @@ public class MainActivity extends Activity {
     private void gap(LinearLayout l,int h){l.addView(new Space(this),new LinearLayout.LayoutParams(1,dp(h)));}
     private TextView text(String s,int size,int color){return rawText(I18n.t(s),size,color);}
     private TextView rawText(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
-    private TextView rawTitle(String s,int size){TextView t=rawText(s,size,WHITE);t.setTypeface(null,Typeface.BOLD);return t;}
-    private TextView title(String s,int size){TextView t=text(s,size,WHITE);t.setTypeface(null,Typeface.BOLD);return t;}
+    private TextView rawTitle(String s,int size){TextView t=rawText(s,size,WHITE);t.setTypeface(Typeface.SERIF);t.getPaint().setFakeBoldText(true);return t;}
+    private TextView title(String s,int size){TextView t=text(s,size,WHITE);t.setTypeface(Typeface.SERIF);t.getPaint().setFakeBoldText(true);return t;}
     private int onAccent(){return Color.luminance(ACCENT)>.4f?CardStyle.mix(BG,Color.BLACK,.62f):0xFFFFFFFF;}
     private int well(){return CardStyle.mix(BG,Color.BLACK,lightTheme(this)?.07f:.26f);}
     private TextView lit(TextView view,boolean on){if(on)view.setTextColor(ACCENT);return view;}
     private TextView tabular(TextView view){view.setFontFeatureSettings("tnum");return view;}
-    private TextView button(String s,Runnable action){TextView t=text(s,14,onAccent());t.setTypeface(null,Typeface.BOLD);t.setGravity(Gravity.CENTER);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setMinHeight(dp(48));t.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x30FFFFFF),shape(ACCENT,0,12),null));t.setOnClickListener(v->action.run());return t;}
+    private int line(){return CardStyle.mix(BG,MUTED,.3f);}
+    private int mat(int wall){return CardStyle.light(wall)?0xFFFFFFFF:CardStyle.mix(wall,Color.WHITE,.08f);}
+    private GradientDrawable board(int wall){GradientDrawable board=new GradientDrawable();board.setColor(mat(wall));board.setStroke(Math.max(1,dp(.5f)),CardStyle.mix(wall,CardStyle.light(wall)?Color.BLACK:Color.WHITE,.16f));return board;}
+    /** Mounts a picture in a mat with a hairline edge, the way a print is framed. */
+    private FrameLayout framed(View picture,float matDp,int wall){FrameLayout frame=new FrameLayout(this);frame.setBackground(board(wall));int pad=dp(matDp);frame.setPadding(pad,pad,pad,pad);frame.addView(picture,new FrameLayout.LayoutParams(-1,-1));return frame;}
+    private TextView button(String s,Runnable action){TextView t=text(s,14,BG);t.setTypeface(null,Typeface.BOLD);t.setGravity(Gravity.CENTER);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setMinHeight(dp(48));t.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x40808080),shape(WHITE,0,4),null));t.setOnClickListener(v->action.run());return t;}
     private TextView icon(String label,String glyph,Runnable action){TextView t=text(glyph,24,WHITE);t.setGravity(Gravity.CENTER);t.setMinWidth(dp(46));t.setMinHeight(dp(46));t.setContentDescription(I18n.t(label));t.setOnClickListener(v->action.run());return t;}
     @Override protected void onSaveInstanceState(Bundle out){
         rememberListScroll();
@@ -205,12 +206,12 @@ public class MainActivity extends Activity {
             }
         });
     }
-    private void render(){rememberListScroll();pageScroll=null;renderedListKey=null;updateScreenAwake();stopPlaylistDrag();stopHomeHero();applyTheme();wave=null;waveStatus=null;cover=null;seek=null;elapsed=null;playButton=null;lyricsView=null;
+    private void render(){rememberListScroll();pageScroll=null;renderedListKey=null;updateScreenAwake();stopPlaylistDrag();stopHomeHero();applyTheme();wave=null;waveStatus=null;seek=null;elapsed=null;playButton=null;lyricsView=null;
         root=column();root.setClipChildren(true);root.setClipToPadding(true);root.setPadding(dp(20),dp(6),dp(20),0);root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{BG,CardStyle.mix(BG,PANEL,.35f),BG}));setContentView(root);
         if(Build.VERSION.SDK_INT>=35){root.setOnApplyWindowInsetsListener((v,in)->{Insets b=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(dp(20)+b.left,dp(6)+b.top,dp(20)+b.right,b.bottom);return in;});root.requestApplyInsets();}
         if(page.equals("欢迎")){welcome();return;}
         LinearLayout head=row();head.addView(icon(mainPage()?I18n.t("打开菜单"):I18n.t("返回"),mainPage()?"☰":"‹",mainPage()?this::menu:this::back));String label=page.equals("歌曲列表")?detailTitle:page.equals("歌单详情")?playlistName:page;
-        TextView heading=rawTitle(page.equals("歌曲列表")?(detailIsFolder&&detailTitle.equals("App 音乐")?I18n.t(label):label):page.equals("歌单详情")?I18n.playlist(label):I18n.t(label),24);heading.setLetterSpacing(-.01f);heading.setSingleLine();heading.setEllipsize(TextUtils.TruncateAt.END);head.addView(heading,new LinearLayout.LayoutParams(0,dp(48),1));
+        TextView heading=rawTitle(page.equals("歌曲列表")?(detailIsFolder&&detailTitle.equals("App 音乐")?I18n.t(label):label):page.equals("歌单详情")?I18n.playlist(label):I18n.t(page.equals("首页")?"今日展出":label),22);heading.setSingleLine();heading.setEllipsize(TextUtils.TruncateAt.END);head.addView(heading,new LinearLayout.LayoutParams(0,dp(48),1));
         if(page.equals("播放列表"))head.addView(icon(I18n.t("新建播放列表"),"＋",()->editPlaylist(null)));
         else if(page.equals("歌单详情"))head.addView(icon(I18n.t("歌单菜单"),"⋮",this::playlistMenu));
         else if(page.equals("正在播放"))head.addView(icon(I18n.t("歌曲菜单"),"⋮",()->{if(playerService()!=null&&playerService().current()!=null)trackMenu(playerService().current());}));
@@ -227,17 +228,26 @@ public class MainActivity extends Activity {
         else stopService(new Intent(this,PlaybackService.class));
         finishAndRemoveTask();
     }
-    private void welcome(){LinearLayout content=column();content.setGravity(Gravity.CENTER);root.addView(content,new LinearLayout.LayoutParams(-1,0,1));Art art=new Art(7,true);content.addView(art,new LinearLayout.LayoutParams(dp(264),dp(150)));gap(content,24);TextView brand=title("XYU Music",34);brand.setLetterSpacing(-.02f);brand.setGravity(Gravity.CENTER);content.addView(brand);gap(content,12);TextView tagline=text(I18n.t("你的专属音乐播放器"),16,MUTED);tagline.setGravity(Gravity.CENTER);content.addView(tagline);gap(content,50);root.addView(button(I18n.t("开始使用 →"),()->{store.flag("welcomed",true,true);tab("首页");}));gap(root,12);TextView restore=button(I18n.t("已有数据恢复"),this::webBackup);surface(restore,18);root.addView(restore);gap(root,30);}
-    private void home(){FrameLayout hero=new FrameLayout(this);hero.setBackground(shape(PANEL,0,16));hero.setClipToOutline(true);hero.addView(new Art(2,false),new FrameLayout.LayoutParams(-1,-1));View veil=new View(this);veil.setBackgroundColor(0x99000000);hero.addView(veil,new FrameLayout.LayoutParams(-1,-1));LinearLayout copy=column();copy.setPadding(dp(20),dp(20),dp(20),0);TextView heroTitle=title(I18n.t("我的音乐"),23);heroTitle.setTextColor(0xFFF8F3FF);copy.addView(heroTitle);gap(copy,4);copy.addView(text(I18n.t("播放本地音乐"),13,0xFFF8F3FF));hero.addView(copy);hero.addView(new Corners(),new FrameLayout.LayoutParams(-1,-1));hero.setOnClickListener(v->go("音乐库"));homeHero=hero;body.addView(hero,new LinearLayout.LayoutParams(-1,dp(176)));addHeroControls(hero);loadHomeHero();gap(body,14);
-        LinearLayout keys=row();shortcut(keys,"▶","最近播放",()->go("最近播放"));shortcut(keys,"♡","我喜欢",()->go("我喜欢"));shortcut(keys,"▤","播放列表",()->go("播放列表"));shortcut(keys,"⇧",I18n.t("上传音乐\n(Web)"),()->go("上传音乐（Web）"));body.addView(keys);gap(body,10);
+    private void welcome(){LinearLayout content=column();content.setGravity(Gravity.CENTER);root.addView(content,new LinearLayout.LayoutParams(-1,0,1));content.addView(framed(new Art(7,false),14,BG),new LinearLayout.LayoutParams(dp(196),dp(236)));gap(content,24);TextView brand=title("XYU Music",34);brand.setLetterSpacing(-.02f);brand.setGravity(Gravity.CENTER);content.addView(brand);gap(content,12);TextView tagline=text(I18n.t("你的专属音乐播放器"),16,MUTED);tagline.setGravity(Gravity.CENTER);content.addView(tagline);gap(content,50);root.addView(button(I18n.t("开始使用 →"),()->{store.flag("welcomed",true,true);tab("首页");}));gap(root,12);TextView restore=button(I18n.t("已有数据恢复"),this::webBackup);surface(restore,18);root.addView(restore);gap(root,30);}
+    /** One piece on the wall: the framed picture with its label beside it. */
+    private View heroPiece(View picture,String name,String[] notes,boolean playable){
+        LinearLayout piece=row();piece.setGravity(Gravity.BOTTOM);piece.addView(framed(picture,10,BG),new LinearLayout.LayoutParams(dp(172),-1));
+        LinearLayout label=column();label.setGravity(Gravity.BOTTOM);label.setPadding(dp(14),0,0,dp(30));
+        TextView caption=rawTitle(name,17);caption.setMaxLines(3);caption.setEllipsize(TextUtils.TruncateAt.END);label.addView(caption);gap(label,4);
+        for(String note:notes)if(note!=null&&!note.isEmpty()){TextView row=tabular(rawText(note,12,MUTED));row.setSingleLine();row.setEllipsize(TextUtils.TruncateAt.END);label.addView(row);}
+        if(playable){gap(label,8);TextView play=text("播放",13,ACCENT);play.setPaintFlags(play.getPaintFlags()|Paint.UNDERLINE_TEXT_FLAG);label.addView(play);}
+        piece.addView(label,new LinearLayout.LayoutParams(0,-1,1));return piece;
+    }
+    private void home(){FrameLayout hero=new FrameLayout(this);hero.addView(heroPiece(new Art(2,false),I18n.t("我的音乐"),new String[]{I18n.t("播放本地音乐")},false),new FrameLayout.LayoutParams(-1,-1));hero.setOnClickListener(v->go("音乐库"));homeHero=hero;body.addView(hero,new LinearLayout.LayoutParams(-1,dp(212)));addHeroControls(hero);loadHomeHero();gap(body,6);
+        LinearLayout keys=row();shortcut(keys,"▶","最近播放",()->go("最近播放"));shortcut(keys,"♡","我喜欢",()->go("我喜欢"));shortcut(keys,"▤","播放列表",()->go("播放列表"));shortcut(keys,"⇧",I18n.t("上传音乐\n(Web)"),()->go("上传音乐（Web）"));HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);strip.addView(keys);body.addView(strip);gap(body,12);
         LinearLayout heading=row();heading.addView(title(I18n.t("最近添加"),18),new LinearLayout.LayoutParams(0,dp(42),1));heading.addView(icon(I18n.t("导入音乐"),"⊕",this::importMusic));body.addView(heading);if(tracks.isEmpty())empty();else list(body,new ArrayList<>(tracks.subList(0,Math.min(6,tracks.size()))));}
-    private void shortcut(LinearLayout parent,String glyph,String label,Runnable action){LinearLayout card=column();card.setGravity(Gravity.CENTER);card.setPadding(dp(3),dp(8),dp(3),dp(8));balancedSurface(card,12);TextView i=text(glyph,19,ACCENT);i.setGravity(Gravity.CENTER);card.addView(i,new LinearLayout.LayoutParams(-1,dp(28)));TextView caption=text(label,11,WHITE);caption.setGravity(Gravity.CENTER);caption.setMaxLines(2);caption.setEllipsize(TextUtils.TruncateAt.END);caption.setLineSpacing(0,.92f);card.addView(caption,new LinearLayout.LayoutParams(-1,-2));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(74),1);lp.setMarginStart(parent.getChildCount()==0?0:dp(8));parent.addView(card,lp);card.setOnClickListener(v->action.run());}
+    private void shortcut(LinearLayout parent,String glyph,String label,Runnable action){LinearLayout link=column();TextView caption=rawText(I18n.t(label).replace('\n',' '),13,WHITE);caption.setSingleLine();link.addView(caption,new LinearLayout.LayoutParams(-2,dp(36)));View rule=new View(this);rule.setBackgroundColor(line());link.addView(rule,new LinearLayout.LayoutParams(-1,Math.max(1,dp(.5f))));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMarginEnd(dp(18));parent.addView(link,lp);link.setOnClickListener(v->action.run());}
     private void empty(){gap(body,16);body.addView(title(I18n.t("把喜欢的音乐装进手机"),20));gap(body,8);body.addView(text(I18n.t("从手机导入，或通过浏览器上传。\n音乐将保存在 App 音乐文件夹。"),14,MUTED));gap(body,20);body.addView(button(I18n.t("＋ 导入音乐"),this::importMusic));if(!page.equals("首页")){gap(body,10);body.addView(button(I18n.t("⇧ 网页上传"),()->go("上传音乐（Web）")));}}
     private void scan(){if(scanning)return;scanning=true;io.execute(()->{ArrayList<Track> found=Track.scan(this);runOnUiThread(()->{scanning=false;found.removeIf(t->t.isAppMusic(this)&&!new File(Uri.parse(t.uri).getPath()).isFile());for(int i=0;i<found.size();i++)found.set(i,TrackEdits.apply(this,found.get(i)));tracks=found;if(!isFinishing())render();});});}
     private void permission(){String p=Build.VERSION.SDK_INT>=33?Manifest.permission.READ_MEDIA_AUDIO:Manifest.permission.READ_EXTERNAL_STORAGE;if(checkSelfPermission(p)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{p},10);else scan();}
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==12){render();return;}if(r==10){scan();if(g.length>0&&g[0]!=PackageManager.PERMISSION_GRANTED)toast(I18n.t("未获扫描权限，仍可导入或通过网页上传音乐"));}}
     private ArrayList<Track> resolve(List<String> uris){ArrayList<Track> result=new ArrayList<>();Map<String,Track> map=new HashMap<>();for(Track t:tracks)map.put(t.uri,t);for(String uri:uris)if(map.containsKey(uri))result.add(map.get(uri));return result;}
-    private void library(){LinearLayout tabs=row();tabs.setPadding(dp(3),dp(3),dp(3),dp(3));tabs.setBackground(shape(well(),0,14));for(String name:new String[]{"歌曲","歌手","专辑","文件夹"}){TextView t=text(name,14,category.equals(name)?onAccent():MUTED);t.setGravity(Gravity.CENTER);if(category.equals(name)){t.setBackground(shape(ACCENT,0,11));t.setTypeface(null,Typeface.BOLD);}tabs.addView(t,new LinearLayout.LayoutParams(0,dp(38),1));t.setOnClickListener(v->{category=name;render();});}body.addView(tabs);gap(body,12);
+    private void library(){LinearLayout tabs=row();for(String name:new String[]{"歌曲","歌手","专辑","文件夹"}){TextView t=text(name,14,category.equals(name)?WHITE:MUTED);t.setGravity(Gravity.CENTER);if(category.equals(name)){android.graphics.drawable.LayerDrawable mark=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{new android.graphics.drawable.ColorDrawable(ACCENT)});mark.setLayerInset(0,dp(24),dp(36),dp(24),0);t.setBackground(mark);t.setTypeface(Typeface.SERIF);t.getPaint().setFakeBoldText(true);}tabs.addView(t,new LinearLayout.LayoutParams(0,dp(38),1));t.setOnClickListener(v->{category=name;render();});}body.addView(tabs);gap(body,12);
         ArrayList<Track> songs=appTracks(tracks);songs.sort(Track.NAME_ORDER);
         List<Track> libraryTracks=category.equals("文件夹")?tracks:songs;
         LinearLayout tools=row();tools.addView(text(libraryTracks.size()+I18n.t(" 首歌曲"),12,MUTED),new LinearLayout.LayoutParams(0,dp(40),1));tools.addView(icon(I18n.t("扫描手机"),"↻",this::permission));tools.addView(icon(I18n.t("导入音乐"),"＋",this::importMusic));body.addView(tools);
@@ -309,7 +319,7 @@ public class MainActivity extends Activity {
     }
     private void editTrack(Track t){startActivityForResult(new Intent(this,TrackEditorActivity.class).putExtra("uri",t.uri).putExtra("title",t.title).putExtra("artist",t.artist).putExtra("album",t.album).putExtra("folder",t.folder).putExtra("duration",t.duration),40);}
     private void refreshTrackEdits(){lyricsTrack="";artCache.evictAll();noArt.clear();for(int i=0;i<tracks.size();i++)tracks.set(i,TrackEdits.apply(this,tracks.get(i)));if(playerService()!=null)playerService().refreshMetadata();render();scan();}
-    private void navigation(){LinearLayout nav=row();View rule=new View(this);rule.setBackgroundColor(CardStyle.mix(BG,MUTED,.16f));LinearLayout.LayoutParams ruleParams=new LinearLayout.LayoutParams(-1,Math.max(1,dp(.5f)));ruleParams.setMargins(-dp(20),0,-dp(20),0);root.addView(rule,ruleParams);String[] names={"首页","播放列表","正在播放","音乐库","设置"};int[] icons={R.drawable.ic_nav_home,R.drawable.ic_nav_playlists,R.drawable.ic_nav_play,R.drawable.ic_library,R.drawable.ic_nav_settings};for(int i=0;i<names.length;i++){String name=names[i];boolean active=page.equals(name);int color=active?ACCENT:CardStyle.mix(BG,MUTED,.72f);LinearLayout item=column();item.setGravity(Gravity.CENTER);ImageView glyph=new ImageView(this);glyph.setImageResource(icons[i]);glyph.setImageTintList(ColorStateList.valueOf(color));glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);item.addView(glyph,new LinearLayout.LayoutParams(-1,dp(22)));TextView label=text(I18n.t(name),10,color);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setAutoSizeTextTypeUniformWithConfiguration(8,10,1,android.util.TypedValue.COMPLEX_UNIT_SP);item.addView(label,new LinearLayout.LayoutParams(-1,dp(18)));item.setContentDescription(I18n.t(name));item.setSelected(active);item.setOnClickListener(v->tab(name));nav.addView(item,new LinearLayout.LayoutParams(0,dp(50),1));}LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(-1,-2);navParams.setMargins(-dp(12),dp(2),-dp(12),dp(2));root.setClipToPadding(false);root.addView(nav,navParams);}
+    private void navigation(){LinearLayout nav=row();View rule=new View(this);rule.setBackgroundColor(line());LinearLayout.LayoutParams ruleParams=new LinearLayout.LayoutParams(-1,Math.max(1,dp(.5f)));ruleParams.setMargins(-dp(20),0,-dp(20),0);root.addView(rule,ruleParams);for(String name:new String[]{"首页","播放列表","正在播放","音乐库","设置"}){boolean active=page.equals(name);LinearLayout item=column();item.setGravity(Gravity.CENTER);View dot=new View(this);GradientDrawable mark=new GradientDrawable();mark.setShape(GradientDrawable.OVAL);mark.setColor(active?ACCENT:Color.TRANSPARENT);dot.setBackground(mark);item.addView(dot,new LinearLayout.LayoutParams(dp(4),dp(4)));TextView label=text(I18n.t(name),11,active?WHITE:MUTED);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);item.addView(label,new LinearLayout.LayoutParams(-1,dp(26)));item.setContentDescription(I18n.t(name));item.setSelected(active);item.setOnClickListener(v->tab(name));nav.addView(item,new LinearLayout.LayoutParams(0,dp(46),1));}LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(-1,-2);navParams.setMargins(-dp(12),0,-dp(12),0);root.setClipToPadding(false);root.addView(nav,navParams);}
     private LinearLayout card(String name,String sub,int seed,Runnable action,Runnable more){boolean libraryGroup=page.equals("音乐库"),compact=page.equals("播放列表")||libraryGroup;LinearLayout c=row();c.setMinimumHeight(dp(DEFAULT_ROW_HEIGHT_DP));c.setPadding(dp(libraryGroup?14:8),dp(libraryGroup?5:compact?3:8),dp(libraryGroup?12:4),dp(libraryGroup?5:compact?3:8));if(compact)balancedSurface(c,12);else surface(c,14);Art a=new Art(seed,false);a.setBackground(shape(PANEL,0,10));a.setClipToOutline(true);c.addView(a,new LinearLayout.LayoutParams(dp(compact?40:64),dp(compact?40:64)));LinearLayout info=column();info.setPadding(dp(14),0,0,0);TextView title=rawTitle(name,15);title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);info.addView(title);info.addView(text(sub,12,MUTED));c.addView(info,new LinearLayout.LayoutParams(0,-2,1));if(more!=null)c.addView(icon(I18n.t("管理 ")+name,"⋮",more));c.setOnClickListener(v->action.run());body.addView(c);gap(body,libraryGroup?8:10);return c;}
     private int playlistDragScroll;
     private final Runnable scrollPlaylistDrag=new Runnable(){public void run(){
@@ -401,8 +411,7 @@ public class MainActivity extends Activity {
         FrameLayout square=new FrameLayout(this){
             @Override protected void onMeasure(int widthSpec,int heightSpec){int side=View.MeasureSpec.getSize(widthSpec);super.onMeasure(widthSpec,View.MeasureSpec.makeMeasureSpec(side,View.MeasureSpec.EXACTLY));}
         };
-        GradientDrawable fill=new GradientDrawable();fill.setColor(CardStyle.mix(BG,PANEL,.45f));fill.setCornerRadius(dp(12));
-        square.setBackground(fill);square.setClipToOutline(true);
+        square.setBackground(board(BG));square.setPadding(dp(7),dp(7),dp(7),dp(7));
         return square;
     }
     private View libraryGroupArtwork(List<Track> songs,boolean folder){
@@ -410,26 +419,29 @@ public class MainActivity extends Activity {
         ImageView fallback=new ImageView(this);fallback.setImageResource(folder?R.drawable.ic_folder_plain:R.drawable.ic_playlist_music);
         fallback.setImageTintList(ColorStateList.valueOf(CardStyle.mix(BG,MUTED,.35f)));
         fallback.setScaleType(ImageView.ScaleType.FIT_CENTER);fallback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        square.addView(fallback,new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER));
+        if(folder||songs.isEmpty())square.addView(fallback,new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER));
+        else square.addView(new Art(songs.get(0).title.hashCode(),false),new FrameLayout.LayoutParams(-1,-1));
         ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         square.addView(image,new FrameLayout.LayoutParams(-1,-1));
         loadArtwork(image,new ArrayList<>(songs),0);return square;
     }
+    /** A playlist is a small stack of prints; the top two come from its songs. */
     private View playlistCollage(String name,List<Track> songs){
-        FrameLayout square=flatSquare();
-        LinearLayout mosaic=column();square.addView(mosaic,new FrameLayout.LayoutParams(-1,-1));
-        ImageView[] images=new ImageView[4];
-        for(int rowIndex=0;rowIndex<2;rowIndex++){
-            LinearLayout strip=row();mosaic.addView(strip,new LinearLayout.LayoutParams(-1,0,1));
-            for(int col=0;col<2;col++){
-                FrameLayout tile=new FrameLayout(this);tile.addView(playlistIconView(store.playlistIcon(name),true),new FrameLayout.LayoutParams(-1,-1));
-                ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                tile.addView(image,new FrameLayout.LayoutParams(-1,-1));images[rowIndex*2+col]=image;
-                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);
-                if(col==0)params.setMarginEnd(dp(1));if(rowIndex==0)params.bottomMargin=dp(1);strip.addView(tile,params);
-            }
+        FrameLayout stack=new FrameLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){int side=View.MeasureSpec.getSize(widthSpec);super.onMeasure(widthSpec,View.MeasureSpec.makeMeasureSpec(side,View.MeasureSpec.EXACTLY));}
+        };
+        stack.setClipChildren(false);stack.setClipToPadding(false);
+        ImageView[] images=new ImageView[2];int seed=String.valueOf(name).hashCode();String icon=store.playlistIcon(name);
+        for(int layer=1;layer>=0;layer--){
+            FrameLayout picture=new FrameLayout(this);
+            if(layer==0&&icon.startsWith("image:"))picture.addView(playlistIconView(icon,true),new FrameLayout.LayoutParams(-1,-1));
+            else picture.addView(new Art(seed+layer*31,false),new FrameLayout.LayoutParams(-1,-1));
+            ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);picture.addView(image,new FrameLayout.LayoutParams(-1,-1));images[layer]=image;
+            FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(-1,-1);
+            if(layer==1)params.setMargins(0,0,dp(24),dp(24));else params.setMargins(dp(20),dp(16),0,0);
+            View frame=framed(picture,6,BG);if(layer==1)frame.setRotation(-4f);stack.addView(frame,params);
         }
-        loadArtwork(images,new ArrayList<>(songs),0,0);return square;
+        loadArtwork(images,new ArrayList<>(songs),0,0);return stack;
     }
     private void enableDragScrolling(){
         ((View)body.getParent()).setOnDragListener((v,event)->{
@@ -510,21 +522,29 @@ public class MainActivity extends Activity {
         list(body,selected);
     }
     private void player(){PlaybackService p=playerService();Track t=p==null?null:p.current();if(t==null){observed="";gap(body,24);body.addView(title(I18n.t("还没有正在播放的歌曲"),20));gap(body,12);body.addView(text(I18n.t("从音乐库选择歌曲，开始聆听。"),14,MUTED));gap(body,20);body.addView(button(I18n.t("♫ 前往音乐库"),()->tab("音乐库")));return;}observed=t.uri;
-        int side=Math.min(getResources().getDisplayMetrics().widthPixels-dp(72),dp(296));cover=new CoverFrame();View picture=art(t);picture.setBackground(shape(PANEL,0,18));FrameLayout.LayoutParams pictureParams=new FrameLayout.LayoutParams(-1,-1);pictureParams.setMargins(dp(13),dp(13),dp(13),dp(13));cover.addView(picture,pictureParams);if(t.duration>0)cover.setProgress(p.position()/(float)t.duration);LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(side,side);artParams.gravity=Gravity.CENTER_HORIZONTAL;artParams.setMargins(0,dp(2),0,dp(16));body.addView(cover,artParams);
-        LinearLayout heading=row();LinearLayout info=column();TextView name=rawTitle(t.title,23);name.setMaxLines(2);info.addView(name);info.addView(rawText(t.artist,14,MUTED));heading.addView(info,new LinearLayout.LayoutParams(0,-2,1));heading.addView(icon(I18n.t("喜欢"),store.liked(t.uri)?"♥":"♡",()->{store.like(t.uri);render();}));heading.addView(icon(I18n.t("更多"),"⋮",()->trackMenu(t)));body.addView(heading);gap(body,12);
+        int side=Math.min(getResources().getDisplayMetrics().widthPixels-dp(96),dp(280));LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(side,side);artParams.gravity=Gravity.CENTER_HORIZONTAL;artParams.setMargins(0,dp(4),0,dp(14));body.addView(art(Collections.singletonList(t),15),artParams);
+        LinearLayout heading=row();LinearLayout info=column();TextView name=rawTitle(t.title,22);name.setMaxLines(2);info.addView(name);info.addView(rawText(t.album==null||t.album.isEmpty()?t.artist:t.artist+"  《"+t.album+"》",13,MUTED));heading.addView(info,new LinearLayout.LayoutParams(0,-2,1));heading.addView(icon(I18n.t("喜欢"),store.liked(t.uri)?"♥":"♡",()->{store.like(t.uri);render();}));heading.addView(icon(I18n.t("更多"),"⋮",()->trackMenu(t)));body.addView(heading);gap(body,12);
         wave=new PlaybackWaveView(this,ACCENT);wave.setPlaybackState(p.playing(),p.position());body.addView(wave,new LinearLayout.LayoutParams(-1,dp(40)));
         boolean audioAllowed=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;
         waveStatus=text(audioAllowed?"":I18n.t("启用节奏波形"),12,MUTED);waveStatus.setMinHeight(dp(40));waveStatus.setGravity(Gravity.CENTER);waveStatus.setVisibility(audioAllowed?View.GONE:View.VISIBLE);
         waveStatus.setOnClickListener(v->{if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)new BottomSheetDialog.Builder(this).setTitle(I18n.t("启用节奏波形")).setMessage(I18n.t("Android 需要录音权限才能读取当前歌曲的播放波形。本功能只分析 App 正在播放的音乐，不使用麦克风，也不保存或上传音频。拒绝授权仍可正常播放音乐。")).setNegativeButton(I18n.t("暂不开启"),null).setPositiveButton(I18n.t("继续"),(d,w)->{if(store.flag("askedWavePermission",false)&&!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));else{store.flag("askedWavePermission",true,true);requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},12);}}).show();});body.addView(waveStatus);
 
-        seek=new SeekBar(this);seek.setMax((int)t.duration);seek.setProgress(p.position());seek.setProgressTintList(ColorStateList.valueOf(ACCENT));seek.setThumbTintList(ColorStateList.valueOf(ACCENT));seek.setProgressBackgroundTintList(ColorStateList.valueOf(MUTED));seek.setContentDescription(I18n.t("播放进度"));seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int pos,boolean user){if(user){setText(elapsed,Track.time(pos));if(cover!=null&&s.getMax()>0)cover.setProgress(pos/(float)s.getMax());}}public void onStartTrackingTouch(SeekBar s){dragging=true;}public void onStopTrackingTouch(SeekBar s){p.seek(s.getProgress());dragging=false;}});body.addView(seek);LinearLayout times=row();elapsed=tabular(text(Track.time(p.position()),12,MUTED));times.addView(elapsed,new LinearLayout.LayoutParams(0,-2,1));times.addView(tabular(text(Track.time(t.duration),12,MUTED)));body.addView(times);gap(body,16);
-        LinearLayout controls=row();controls.addView(lit(icon(I18n.t("播放模式"),p.mode().equals("随机播放")?"⤨":"⇄",this::chooseMode),p.mode().equals("随机播放")),new LinearLayout.LayoutParams(0,dp(54),1));controls.addView(lit(icon(I18n.t("上一首"),"|◀",()->p.next(-1)),false),new LinearLayout.LayoutParams(0,dp(54),1));playButton=button(p.playing()?"Ⅱ":"▶",p::toggle);playButton.setTextSize(27);playButton.setPadding(0,0,0,0);playButton.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x30FFFFFF),shape(ACCENT,0,26),null));playButton.setContentDescription(I18n.t("播放或暂停"));LinearLayout.LayoutParams playParams=new LinearLayout.LayoutParams(dp(72),dp(72));playParams.setMargins(dp(10),0,dp(10),0);controls.addView(playButton,playParams);controls.addView(lit(icon(I18n.t("下一首"),"▶|",()->p.next(1)),false),new LinearLayout.LayoutParams(0,dp(54),1));controls.addView(lit(icon("单曲循环",p.mode().equals("单曲循环")?"↻¹":"↻",()->{p.mode(p.mode().equals("单曲循环")?"列表循环":"单曲循环");render();}),p.mode().equals("单曲循环")),new LinearLayout.LayoutParams(0,dp(54),1));body.addView(controls);gap(body,16);
+        seek=new SeekBar(this);seek.setMax((int)t.duration);seek.setProgress(p.position());thinSeek(seek);seek.setContentDescription(I18n.t("播放进度"));seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int pos,boolean user){if(user)setText(elapsed,Track.time(pos));}public void onStartTrackingTouch(SeekBar s){dragging=true;}public void onStopTrackingTouch(SeekBar s){p.seek(s.getProgress());dragging=false;}});body.addView(seek);LinearLayout times=row();elapsed=tabular(text(Track.time(p.position()),12,MUTED));times.addView(elapsed,new LinearLayout.LayoutParams(0,-2,1));times.addView(tabular(text(Track.time(t.duration),12,MUTED)));body.addView(times);gap(body,16);
+        LinearLayout controls=row();controls.addView(lit(icon(I18n.t("播放模式"),p.mode().equals("随机播放")?"⤨":"⇄",this::chooseMode),p.mode().equals("随机播放")),new LinearLayout.LayoutParams(0,dp(54),1));controls.addView(lit(icon(I18n.t("上一首"),"|◀",()->p.next(-1)),false),new LinearLayout.LayoutParams(0,dp(54),1));playButton=button(p.playing()?"Ⅱ":"▶",p::toggle);playButton.setTextSize(23);playButton.setPadding(0,0,0,0);GradientDrawable disc=new GradientDrawable();disc.setShape(GradientDrawable.OVAL);disc.setColor(WHITE);playButton.setBackground(disc);playButton.setContentDescription(I18n.t("播放或暂停"));LinearLayout.LayoutParams playParams=new LinearLayout.LayoutParams(dp(62),dp(62));playParams.setMargins(dp(10),0,dp(10),0);controls.addView(playButton,playParams);controls.addView(lit(icon(I18n.t("下一首"),"▶|",()->p.next(1)),false),new LinearLayout.LayoutParams(0,dp(54),1));controls.addView(lit(icon("单曲循环",p.mode().equals("单曲循环")?"↻¹":"↻",()->{p.mode(p.mode().equals("单曲循环")?"列表循环":"单曲循环");render();}),p.mode().equals("单曲循环")),new LinearLayout.LayoutParams(0,dp(54),1));body.addView(controls);gap(body,16);
         LinearLayout more=row();more.addView(icon(I18n.t("播放队列"),"≡",this::queue),new LinearLayout.LayoutParams(0,dp(48),1));more.addView(icon("均衡器","☷",()->go("均衡器")),new LinearLayout.LayoutParams(0,dp(48),1));more.addView(icon(I18n.t("歌词"),I18n.t("词"),()->{lyricsVisible=!lyricsVisible;render();}),new LinearLayout.LayoutParams(0,dp(48),1));more.addView(icon(I18n.t("音频输出"),"▣",this::output),new LinearLayout.LayoutParams(0,dp(48),1));body.addView(more);
         if(store.flag("lyrics",true)||lyricsVisible){loadLyrics(t);LinearLayout lyricHeader=row();lyricHeader.addView(title(I18n.t("歌词"),17),new LinearLayout.LayoutParams(0,dp(44),1));lyricHeader.addView(icon(I18n.t("导入 LRC / TXT 歌词"),"＋",()->importLyrics(t)));body.addView(lyricHeader);
             if(lyrics.isEmpty()&&plainLyrics.trim().isEmpty())body.addView(button(I18n.t("暂无歌词 · 点击导入 LRC 或 TXT"),()->importLyrics(t)));
-            else{lyricsView=new LyricsView(this,lyrics,plainLyrics,ACCENT,MUTED);body.addView(lyricsView,new LinearLayout.LayoutParams(-1,dp(260)));lyricsView.position(p.position(),p.playing());}
+            else{lyricsView=new LyricsView(this,lyrics,plainLyrics,WHITE,MUTED);body.addView(lyricsView,new LinearLayout.LayoutParams(-1,dp(260)));lyricsView.position(p.position(),p.playing());}
         }}
 
+    /** Progress as a hairline with a small bead. */
+    private void thinSeek(SeekBar bar){
+        android.graphics.drawable.ClipDrawable done=new android.graphics.drawable.ClipDrawable(new android.graphics.drawable.ColorDrawable(ACCENT),Gravity.START,android.graphics.drawable.ClipDrawable.HORIZONTAL);
+        android.graphics.drawable.LayerDrawable track=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{new android.graphics.drawable.ColorDrawable(line()),done});
+        track.setId(0,android.R.id.background);track.setId(1,android.R.id.progress);
+        track.setLayerHeight(0,Math.max(1,dp(1)));track.setLayerGravity(0,Gravity.CENTER_VERTICAL);track.setLayerHeight(1,dp(3));track.setLayerGravity(1,Gravity.CENTER_VERTICAL);
+        bar.setProgressDrawable(track);GradientDrawable bead=new GradientDrawable();bead.setShape(GradientDrawable.OVAL);bead.setColor(ACCENT);bead.setSize(dp(11),dp(11));bar.setThumb(bead);bar.setSplitTrack(false);
+    }
     private LinearLayout actionSheet(Dialog dialog,String title,String subtitle){
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);LinearLayout sheet=column();sheet.setPadding(dp(12),dp(16),dp(12),dp(12));balancedSurface(sheet,24);
         LinearLayout header=row();header.setPadding(dp(8),0,0,dp(12));LinearLayout info=column();info.addView(text(title,20,WHITE));if(!subtitle.isEmpty()){gap(info,4);info.addView(text(subtitle,12,MUTED));}header.addView(info,new LinearLayout.LayoutParams(0,-2,1));header.addView(icon(I18n.t("关闭"),"×",dialog::dismiss));sheet.addView(header);return sheet;
@@ -602,7 +622,7 @@ public class MainActivity extends Activity {
             }).setNegativeButton(I18n.t("取消"),null).show();
     }
     private void chooseLanguage(){String[] codes={"en","fr","zh"};new BottomSheetDialog.Builder(this).setTitle(I18n.t("语言")).setSingleChoiceItems(new String[]{"English","Français","简体中文"},Arrays.asList(codes).indexOf(I18n.language()),(dialog,index)->{I18n.language(codes[index]);dialog.dismiss();if(playerService()!=null)playerService().refreshLanguage();render();scan();}).setNegativeButton(I18n.t("取消"),null).show();}
-    private void themes(){for(int r=0;r<(THEMES.length+2)/3;r++){LinearLayout grid=row();grid.setGravity(Gravity.TOP);for(int col=0;col<3;col++){int i=r*3+col;if(i>=THEMES.length){Space empty=new Space(this);LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(0,0,1);space.setMargins(dp(4),0,dp(4),0);grid.addView(empty,space);continue;}int[] c=PALETTES[i];boolean chosen=store.value("theme",THEMES[DEFAULT_THEME_INDEX]).equals(THEMES[i]);LinearLayout item=column();item.setGravity(Gravity.CENTER);FrameLayout tile=new FrameLayout(this);GradientDrawable fill=new GradientDrawable();fill.setColor(c[0]);fill.setCornerRadius(dp(16));fill.setStroke(dp(2),chosen?WHITE:CardStyle.mix(c[0],c[1],.3f));tile.setBackground(fill);tile.setPadding(dp(12),dp(14),dp(12),dp(14));tile.addView(new ThemePreview(c),new FrameLayout.LayoutParams(-1,dp(58)));item.addView(tile,new LinearLayout.LayoutParams(-1,-2));TextView label=text(I18n.t(THEMES[i])+(chosen?" ✓":""),13,chosen?ACCENT:WHITE);label.setGravity(Gravity.CENTER);item.addView(label,new LinearLayout.LayoutParams(-1,dp(40)));item.setOnClickListener(v->{store.put("theme",THEMES[i]);render();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(4),dp(6),dp(4),dp(6));grid.addView(item,lp);}body.addView(grid);}}
+    private void themes(){for(int r=0;r<(THEMES.length+2)/3;r++){LinearLayout grid=row();grid.setGravity(Gravity.TOP);for(int col=0;col<3;col++){int i=r*3+col;if(i>=THEMES.length){Space empty=new Space(this);LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(0,0,1);space.setMargins(dp(4),0,dp(4),0);grid.addView(empty,space);continue;}int[] c=PALETTES[i];boolean chosen=store.value("theme",THEMES[DEFAULT_THEME_INDEX]).equals(THEMES[i]);LinearLayout item=column();item.setGravity(Gravity.CENTER);FrameLayout tile=new FrameLayout(this);GradientDrawable fill=new GradientDrawable();fill.setColor(c[0]);fill.setCornerRadius(dp(4));fill.setStroke(dp(2),chosen?WHITE:CardStyle.mix(c[0],c[1],.3f));tile.setBackground(fill);tile.setPadding(dp(12),dp(14),dp(12),dp(12));LinearLayout sample=column();sample.setGravity(Gravity.CENTER_HORIZONTAL);sample.addView(framed(new Art(11+i*7,false),4,c[0]),new LinearLayout.LayoutParams(dp(56),dp(56)));View stroke=new View(this);stroke.setBackgroundColor(c[1]);LinearLayout.LayoutParams strokeParams=new LinearLayout.LayoutParams(dp(56),dp(3));strokeParams.topMargin=dp(9);sample.addView(stroke,strokeParams);tile.addView(sample,new FrameLayout.LayoutParams(-1,-2));item.addView(tile,new LinearLayout.LayoutParams(-1,-2));TextView label=text(I18n.t(THEMES[i])+(chosen?" ✓":""),13,chosen?ACCENT:WHITE);label.setGravity(Gravity.CENTER);item.addView(label,new LinearLayout.LayoutParams(-1,dp(40)));item.setOnClickListener(v->{store.put("theme",THEMES[i]);render();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(4),dp(6),dp(4),dp(6));grid.addView(item,lp);}body.addView(grid);}}
     private void loadLyrics(Track t){if(lyricsTrack.equals(t.uri))return;lyricsTrack=t.uri;plainLyrics=store.value("lyrics:"+t.uri,"");lyrics=LrcLyrics.parse(plainLyrics);}
     private String importingLyrics="";
     private void importLyrics(Track t){importingLyrics=t.uri;new BottomSheetDialog.Builder(this).setTitle(I18n.t("歌词")).setItems(new String[]{I18n.t("导入 LRC / TXT 歌词"),I18n.t("清除这首歌的歌词")},(d,i)->{if(i==0){Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(intent,21);}else{store.put("lyrics:"+t.uri,"");lyricsTrack="";render();}}).show();}
@@ -623,11 +643,12 @@ public class MainActivity extends Activity {
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){back();}
     private View art(Track t){return art(Collections.singletonList(t));}
-    private View art(List<Track> candidates){
-        FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(PANEL,0,8));frame.setClipToOutline(true);
-        frame.addView(new Art(candidates.get(0).title.hashCode(),false),new FrameLayout.LayoutParams(-1,-1));
-        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(image,new FrameLayout.LayoutParams(-1,-1));
-        loadArtwork(image,new ArrayList<>(candidates),0);return frame;
+    private View art(List<Track> candidates){return art(candidates,3);}
+    private View art(List<Track> candidates,float matDp){
+        FrameLayout picture=new FrameLayout(this);
+        picture.addView(new Art(candidates.get(0).title.hashCode(),false),new FrameLayout.LayoutParams(-1,-1));
+        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);picture.addView(image,new FrameLayout.LayoutParams(-1,-1));
+        loadArtwork(image,new ArrayList<>(candidates),0);return framed(picture,matDp,BG);
     }
     private void loadArtwork(ImageView image,List<Track> candidates,int start){
         loadArtwork(new ImageView[]{image},candidates,start,0);
@@ -649,46 +670,22 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Cover for songs without artwork: a spectrum whose shape is fixed by the song. */
+    /** Cover for songs without artwork: a cut-paper composition, always the same for the same song. */
     private class Art extends View {
-        private final Paint p=new Paint(3);private final boolean bare;private final float[] levels;
-        Art(int seed,boolean bare){super(MainActivity.this);this.bare=bare;levels=new float[bare?23:9];Random random=new Random(seed);
-            for(int i=0;i<levels.length;i++){float edge=Math.abs(i-(levels.length-1)/2f)/((levels.length-1)/2f);levels[i]=(.22f+.78f*random.nextFloat())*(1-.6f*edge);}
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);private final Path path=new Path();private final float[] v=new float[22];private final int[] ink=new int[5];private final int paper;
+        Art(int seed,boolean unused){super(MainActivity.this);Random random=new Random(seed*2654435761L);for(int i=0;i<v.length;i++)v[i]=random.nextFloat();
+            ArrayList<Integer> pigments=new ArrayList<>(Arrays.asList(0xFF1F3FD6,0xFFE5482D,0xFFF0B429,0xFFF2A7B8,0xFF1F6B4F,0xFF17181C));Collections.shuffle(pigments,random);for(int i=0;i<5;i++)ink[i]=pigments.get(i);
+            paper=new int[]{0xFFEDE7DA,0xFFF7F5EF,0xFFDCE3E8,0xFFF3D9C9}[random.nextInt(4)];setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
         @Override protected void onDraw(Canvas c){
-            float w=getWidth(),h=getHeight();p.setShader(null);p.setStyle(Paint.Style.FILL);
-            if(!bare){p.setColor(CardStyle.mix(PANEL,Color.BLACK,lightTheme(MainActivity.this)?.06f:.28f));c.drawRect(0,0,w,h,p);}
-            float slot=w*(bare?1f:.72f)/levels.length,bar=slot*.5f,left=(w-slot*levels.length)/2+(slot-bar)/2;
-            for(int i=0;i<levels.length;i++){float half=h*(bare?.48f:.3f)*levels[i],x=left+i*slot;p.setColor(i%2==0?ACCENT:CardStyle.mix(ACCENT,SECOND,.6f));c.drawRoundRect(x,h/2-half,x+bar,h/2+half,bar/2,bar/2,p);}
+            float w=getWidth(),h=getHeight();if(w==0||h==0)return;float u=w/100f,H=h/u;c.save();c.clipRect(0,0,w,h);c.scale(u,u);
+            p.setStyle(Paint.Style.FILL);p.setColor(paper);c.drawRect(0,0,100,H,p);
+            float x=20+v[0]*60,y=H*(.25f+v[1]*.4f),r=22+v[2]*18;p.setColor(ink[0]);
+            if(v[3]<.5f)c.drawCircle(x,y,r,p);else c.drawArc(x-r,y-r,x+r,y+r,180,180,true,p);
+            float bx=v[4]*50,by=H*(.45f+v[5]*.3f),bw=30+v[6]*40,bh=H*(.18f+v[7]*.2f);p.setColor(ink[1]);c.save();c.rotate(v[8]*16-8,bx+bw/2,by+bh/2);c.drawRect(bx,by,bx+bw,by+bh,p);c.restore();
+            float lx=10+v[9]*50,ly=H*(.15f+v[10]*.5f),s=14+v[11]*10;path.rewind();path.moveTo(lx,ly);path.rCubicTo(s,-s*1.2f,s*2,s*.4f,s*1.4f,s*1.5f);path.rCubicTo(-s*.5f,s,-s*2,s*.8f,-s*2,-s*.2f);path.rCubicTo(0,-s*.6f,s*.3f,-s,s*.6f,-s*1.3f);path.close();p.setColor(ink[2]);c.drawPath(path,p);
+            path.rewind();path.moveTo(v[12]*30,H*(.2f+v[13]*.6f));path.rQuadTo(30+v[14]*20,-30+v[15]*60,60+v[16]*30,v[17]*20-10);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(2+v[18]*3);p.setColor(ink[3]);c.drawPath(path,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(ink[4]);c.drawCircle(15+v[19]*70,H*(.1f+v[20]*.8f),3+v[21]*4,p);c.restore();
         }
-    }
-    /** Thin corner marks that frame the featured song. */
-    private class Corners extends View {
-        private final Paint p=new Paint(1);
-        Corners(){super(MainActivity.this);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
-        @Override protected void onDraw(Canvas c){
-            float in=dp(9),len=dp(12),w=getWidth(),h=getHeight();p.setColor(ACCENT);p.setStrokeWidth(dp(1.5f));p.setStrokeCap(Paint.Cap.SQUARE);
-            for(int i=0;i<4;i++){float x=i%2==0?in:w-in,y=i<2?in:h-in,dx=i%2==0?len:-len,dy=i<2?len:-len;c.drawLine(x,y,x+dx,y,p);c.drawLine(x,y,x,y+dy,p);}
-        }
-    }
-    /** The player's cover; playback progress runs once around its edge. */
-    private class CoverFrame extends FrameLayout {
-        private final Paint p=new Paint(1);private final Path track=new Path(),done=new Path();private final PathMeasure measure=new PathMeasure();private final float[] head=new float[2];private float progress;
-        CoverFrame(){super(MainActivity.this);setWillNotDraw(false);}
-        void setProgress(float value){value=Math.max(0,Math.min(1,value));if(Math.abs(value-progress)>.0008f){progress=value;invalidate();}}
-        @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight){
-            float in=dp(4),r=dp(27),d=r*2,w=width,h=height;track.rewind();track.moveTo(w/2,in);track.lineTo(w-in-r,in);track.arcTo(w-in-d,in,w-in,in+d,-90,90,false);track.lineTo(w-in,h-in-r);track.arcTo(w-in-d,h-in-d,w-in,h-in,0,90,false);track.lineTo(in+r,h-in);track.arcTo(in,h-in-d,in+d,h-in,90,90,false);track.lineTo(in,in+r);track.arcTo(in,in,in+d,in+d,180,90,false);track.close();measure.setPath(track,false);
-        }
-        @Override protected void onDraw(Canvas c){
-            p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(dp(1.5f));p.setColor(CardStyle.mix(BG,MUTED,.32f));c.drawPath(track,p);
-            float length=measure.getLength()*progress;done.rewind();measure.getSegment(0,length,done,true);p.setStrokeWidth(dp(3));p.setColor(ACCENT);c.drawPath(done,p);
-            measure.getPosTan(length,head,null);p.setStyle(Paint.Style.FILL);c.drawCircle(head[0],head[1],dp(4.5f),p);
-        }
-    }
-    private class ThemePreview extends View {
-        private final Paint p=new Paint(1);private final int[] colors;private final float[] levels={.35f,.6f,.45f,.85f,1f,.7f,.9f,.5f,.65f,.3f,.4f};
-        ThemePreview(int[] colors){super(MainActivity.this);this.colors=colors;}
-        @Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),slot=w/levels.length,bar=slot*.5f;for(int i=0;i<levels.length;i++){float half=h*.5f*levels[i],x=i*slot+(slot-bar)/2;p.setColor(i%2==0?colors[1]:CardStyle.mix(colors[1],colors[2],.6f));c.drawRoundRect(x,h/2-half,x+bar,h/2+half,bar/2,bar/2,p);}}
     }
     private interface LevelChanged {void accept(int value);}
     private class VerticalSlider extends View {final Paint p=new Paint(3);final int min,max;int value;final LevelChanged changed;VerticalSlider(int min,int max,int value,LevelChanged changed){super(MainActivity.this);this.min=min;this.max=max;this.value=value;this.changed=changed;setFocusable(true);}protected void onDraw(Canvas c){float x=getWidth()/2f,top=dp(12),bottom=getHeight()-dp(12),y=bottom-(value-min)/(float)(max-min)*(bottom-top);p.setStrokeWidth(dp(3));p.setColor(SECOND);c.drawLine(x,top,x,bottom,p);p.setColor(ACCENT);c.drawLine(x,y,x,bottom,p);p.setColor(WHITE);c.drawCircle(x,y,dp(6),p);}public boolean onTouchEvent(android.view.MotionEvent event){getParent().requestDisallowInterceptTouchEvent(true);float fraction=1-(event.getY()-dp(12))/(getHeight()-dp(24));value=min+Math.round(Math.max(0,Math.min(1,fraction))*(max-min));changed.accept(value);invalidate();if(event.getAction()==MotionEvent.ACTION_UP){performClick();getParent().requestDisallowInterceptTouchEvent(false);}return true;}public boolean performClick(){super.performClick();return true;}public boolean onKeyDown(int key,android.view.KeyEvent e){if(key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){value=Math.max(min,Math.min(max,value+(key==KeyEvent.KEYCODE_DPAD_UP?100:-100)));changed.accept(value);invalidate();return true;}return super.onKeyDown(key,e);}}
