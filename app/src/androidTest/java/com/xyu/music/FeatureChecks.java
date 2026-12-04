@@ -331,7 +331,7 @@ public class FeatureChecks extends Instrumentation {
             javax.jmdns.impl.JmDNSImpl responder=(javax.jmdns.impl.JmDNSImpl)field(field(server,"localName"),"dns");
             check(responder.isAnnounced(),"URL exposed before mDNS announcement");
             java.net.URI url=java.net.URI.create(server.url());String host=url.getHost();
-            check(host.startsWith("xyumusic")&&host.endsWith(".local"),"Invalid local hostname");check(server.token.matches("[1-9][0-9]{3}"),"Token format changed");
+            check(host.startsWith("localmusic")&&host.endsWith(".local"),"Invalid local hostname");check(server.token.matches("[1-9][0-9]{3}"),"Token format changed");
             java.net.InetAddress ip=java.net.InetAddress.getByName(UploadServer.address());
             ByteArrayOutputStream query=new ByteArrayOutputStream();DataOutputStream dns=new DataOutputStream(query);
             dns.writeShort(1234);dns.writeShort(0);dns.writeShort(1);dns.writeShort(0);dns.writeShort(0);dns.writeShort(0);

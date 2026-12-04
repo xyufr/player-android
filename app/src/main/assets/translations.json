@@ -1032,9 +1032,9 @@
     "en": "Waveform unavailable. Pause and try again.",
     "fr": "Forme d’onde indisponible. Mettez en pause, puis réessayez."
   },
-  "正在启用 xyumusic.local…": {
-    "en": "Enabling xyumusic.local…",
-    "fr": "Activation de xyumusic.local…"
+  "正在启用 localmusic.local…": {
+    "en": "Enabling localmusic.local…",
+    "fr": "Activation de localmusic.local…"
   },
   "请连接 Wi-Fi 后重新开启上传": {
     "en": "Connect to Wi-Fi and restart upload",
@@ -1156,9 +1156,9 @@
     "en": "Invalid artwork image",
     "fr": "Pochette invalide"
   },
-  "不是 XYU Music 备份": {
-    "en": "Not an XYU Music backup",
-    "fr": "Ce n’est pas une sauvegarde XYU Music"
+  "不是 Local Music 备份": {
+    "en": "Not an Local Music backup",
+    "fr": "Ce n’est pas une sauvegarde Local Music"
   },
   "恢复失败，请检查存储空间": {
     "en": "Restore failed. Check storage space.",
@@ -1308,9 +1308,9 @@
     "en": "Choose music files",
     "fr": "Choisir des fichiers audio"
   },
-  "音乐上传与管理 · XYU Music": {
-    "en": "Music upload and management · XYU Music",
-    "fr": "Transfert et gestion de musique · XYU Music"
+  "音乐上传与管理 · Local Music": {
+    "en": "Music upload and management · Local Music",
+    "fr": "Transfert et gestion de musique · Local Music"
   },
   "音乐和图片直接保存到手机，无需注册，也不经过云端。": {
     "en": "Music and images are saved directly to your phone. No account or cloud needed.",
@@ -1324,7 +1324,7 @@
   "音乐、封面、歌词、歌单和设置直接打包下载到电脑，手机不保存完整 ZIP。下载进度和完成状态请查看浏览器下载列表。": {"en": "Download music, covers, lyrics, playlists and settings directly to your computer. No complete ZIP is stored on your phone. Check progress and completion in your browser downloads.", "fr": "Téléchargez musique, pochettes, paroles, playlists et réglages directement sur votre ordinateur. Aucun ZIP complet n’est stocké sur le téléphone. Suivez le téléchargement dans votre navigateur."},
   "下载备份 ZIP": {"en": "Download backup ZIP", "fr": "Télécharger la sauvegarde ZIP"},
   "从电脑恢复": {"en": "Restore from your computer", "fr": "Restaurer depuis votre ordinateur"},
-  "选择 XYU Music 备份 ZIP。新增音乐和封面会导入手机，已存在的同名文件保留；歌单、收藏和设置将替换为备份内容。": {"en": "Choose an XYU Music backup ZIP. New music and covers are imported; existing files with the same name are kept. Playlists, favorites and settings are replaced by the backup.", "fr": "Choisissez une sauvegarde ZIP XYU Music. Les nouveaux fichiers sont importés ; les fichiers existants de même nom sont conservés. Playlists, favoris et réglages sont remplacés par ceux de la sauvegarde."},
+  "选择 Local Music 备份 ZIP。新增音乐和封面会导入手机，已存在的同名文件保留；歌单、收藏和设置将替换为备份内容。": {"en": "Choose an Local Music backup ZIP. New music and covers are imported; existing files with the same name are kept. Playlists, favorites and settings are replaced by the backup.", "fr": "Choisissez une sauvegarde ZIP Local Music. Les nouveaux fichiers sont importés ; les fichiers existants de même nom sont conservés. Playlists, favoris et réglages sont remplacés par ceux de la sauvegarde."},
   "手机需有空间存放新增文件及单个文件的校验缓存。操作期间请保持 App 在前台，勿修改音乐或断开 Wi-Fi。": {"en": "Your phone needs space for new files and a temporary copy of one file for validation. Keep the app in the foreground; do not edit music or disconnect Wi-Fi during the operation.", "fr": "Le téléphone doit disposer d’espace pour les nouveaux fichiers et une copie temporaire d’un fichier à vérifier. Gardez l’application au premier plan, sans modifier la musique ni couper le Wi-Fi."},
   "选择备份并恢复": {"en": "Choose backup and restore", "fr": "Choisir une sauvegarde à restaurer"},
   "请等待当前操作完成": {"en": "Wait for the current operation to finish.", "fr": "Attendez la fin de l’opération en cours."},

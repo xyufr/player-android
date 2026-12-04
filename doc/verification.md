@@ -55,7 +55,7 @@
 
 ```sh
 ./gradlew assembleDebug assembleDebugAndroidTest
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/Local-Music.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 # 先上传一首测试音频，再运行；请只在测试模拟器执行。
 adb shell am instrument -w com.xyu.music.test/com.xyu.music.FeatureChecks

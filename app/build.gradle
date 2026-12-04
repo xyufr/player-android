@@ -4,6 +4,7 @@ android {
     compileSdk 36
     defaultConfig { applicationId 'com.xyu.music'; minSdk 26; targetSdk 36; versionCode 39; versionName '0.1'; testInstrumentationRunner 'com.xyu.music.FeatureChecks' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+    applicationVariants.all { variant -> variant.outputs.all { outputFileName = 'Local-Music.apk' } }
 }
 
 dependencies { implementation 'org.jmdns:jmdns:3.6.3' }

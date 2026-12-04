@@ -46,7 +46,7 @@ final class LibraryArchive {
                 // Consume the full HTTP body before applying files or preferences.
                 byte[] tail=new byte[65536];while(source.read(tail)!=-1){}
             }
-            if(config==null)throw new IOException(I18n.t("不是 XYU Music 备份"));
+            if(config==null)throw new IOException(I18n.t("不是 Local Music 备份"));
             for(File directory:new File[]{Track.directory(c),TrackEdits.directory(c)}){File[] files=new File(stage,directory.getName()).listFiles();if(files!=null)for(File file:files){File dest=new File(directory,file.getName());if(!dest.exists()&&!file.renameTo(dest))throw new IOException(I18n.t("恢复失败，请检查存储空间"));}}
             MusicStore store=new MusicStore(c);store.restore(config);store.flag("welcomed",true,true);
         }finally{delete(stage);}

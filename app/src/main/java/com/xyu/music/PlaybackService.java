@@ -46,7 +46,7 @@ public class PlaybackService extends Service {
             else if(f==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)volume(.2f);
             else{boolean was=playing();pause();resumeOnFocus=was&&f==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT;}
         }).build();
-        session=new MediaSession(this,"XYU Music");session.setSessionActivity(openAppIntent());session.setCallback(new MediaSession.Callback(){public void onStop(){closePlayback();}public void onCustomAction(String action,Bundle extras){if(ACTION_CLOSE.equals(action))closePlayback();else if(ACTION_REPEAT.equals(action))toggleRepeat();}public void onPlay(){resume();}public void onPause(){pause();}public void onSkipToNext(){next(1);}public void onSkipToPrevious(){next(-1);}public void onSeekTo(long p){seek((int)p);}});
+        session=new MediaSession(this,"Local Music");session.setSessionActivity(openAppIntent());session.setCallback(new MediaSession.Callback(){public void onStop(){closePlayback();}public void onCustomAction(String action,Bundle extras){if(ACTION_CLOSE.equals(action))closePlayback();else if(ACTION_REPEAT.equals(action))toggleRepeat();}public void onPlay(){resume();}public void onPause(){pause();}public void onSkipToNext(){next(1);}public void onSkipToPrevious(){next(-1);}public void onSeekTo(long p){seek((int)p);}});
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("playback",I18n.t("音乐播放"),NotificationManager.IMPORTANCE_LOW));
         if(Build.VERSION.SDK_INT>=33)registerReceiver(noisy,new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),Context.RECEIVER_NOT_EXPORTED);else registerReceiver(noisy,new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
     }
