@@ -1,3 +1,5 @@
+![XYU Music 界面：首页、正在播放、主题](doc/screenshots/gallery/dark.png)
+
 # XYU Music
 
 原生 Android 本地音乐播放器，无账户或云端依赖
