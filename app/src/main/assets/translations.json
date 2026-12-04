@@ -1032,9 +1032,9 @@
     "en": "Waveform unavailable. Pause and try again.",
     "fr": "Forme d’onde indisponible. Mettez en pause, puis réessayez."
   },
-  "正在启用 localmusic.local…": {
-    "en": "Enabling localmusic.local…",
-    "fr": "Activation de localmusic.local…"
+  "正在启用 music.local…": {
+    "en": "Enabling music.local…",
+    "fr": "Activation de music.local…"
   },
   "请连接 Wi-Fi 后重新开启上传": {
     "en": "Connect to Wi-Fi and restart upload",
