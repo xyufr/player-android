@@ -1,123 +1,125 @@
-![Local Music 界面：首页、正在播放、主题](doc/screenshots/gallery/dark.png)
+![Local Music screens: home, now playing and themes](doc/screenshots/gallery/dark.png)
 
 # Local Music
 
-原生 Android 本地音乐播放器，无账户或云端依赖
+English | [简体中文](README.zh-CN.md)
 
-## 功能
+A native Android player for the music on your phone. No account, no cloud.
 
-- 启动与备份恢复、首页、最近播放、音乐库（歌曲/歌手/专辑/文件夹）、收藏、播放列表管理。
-- 搜索歌曲/歌手/专辑与热门推荐仅使用 App 音乐目录；App 和 Web 搜索忽略大小写及法语重音，支持搜索历史与清理。
-- 全屏播放器、真实音频节奏波形（授权后读取当前播放音轨，暂停静止，离开页面释放分析资源）、进度、播放队列、顺序/随机/列表/单曲循环、后台/锁屏控制。
-- 均衡器六种预设与自定义频段、音效增强、淡入淡出、定时停止、音频输出选择。
-- 内嵌封面、LRC/TXT 歌词导入与显示、七套主题（含 Light 浅色主题）。
-- 手机音乐库扫描、多选导入、网页多文件拖放上传、逐文件进度与错误反馈。
-- 音乐库 → 文件夹：进入其他文件夹后可多选复制到 App 音乐，按内容去重，重复文件跳过，源文件保留。播放列表（含我喜欢）只显示和选择 App 音乐文件夹中的歌曲。
-- 仅音乐库（含歌手、专辑及文件夹详情）中的 App 音乐歌曲菜单支持删除文件，确认后同步清理歌单、收藏、历史、封面和歌词；外部原文件保留。歌单内仅可移除歌曲，不提供删除文件入口。
-- `files/music/` 专用文件夹。网页上传和手动导入都保存于此；卸载时会删除，请先通过“设置 → 上传与备份（Web）”打开网页入口，在电脑浏览器下载 ZIP。
+## Features
 
-完整功能对照与设备限制：[参考图对照](doc/reference-features.md)。
+- Welcome screen with backup restore, home, recently played, library (songs, artists, albums, folders), favorites and playlist management.
+- Search across songs, artists and albums, plus suggested searches, covering only the App Music folder. Search in the app and on the web page ignores case and French accents, and keeps a search history you can clear.
+- Full-screen player with a live audio waveform (reads the current track once permission is granted, stays still while paused, and releases the analyzer when you leave the screen), progress bar, play queue, play in order / shuffle / repeat all / repeat one, and background and lock-screen controls.
+- Equalizer with six presets and custom bands, sound enhancement, fade in/out, sleep timer and audio output selection.
+- Embedded cover art, LRC/TXT lyrics import and display, and seven themes (including the Light theme).
+- Phone library scan, multi-select import, drag-and-drop multi-file web upload, with per-file progress and error messages.
+- Library → Folders: open any other folder and copy selected songs into App Music. Copies are de-duplicated by content, duplicates are skipped and the original files are kept. Playlists (including Favorites) only show and accept songs from the App Music folder.
+- Only songs in App Music, opened from the library (including artist, album and folder details), can have their file deleted from the song menu. After you confirm, the song is also removed from playlists, favorites, history, covers and lyrics; files outside App Music are never touched. Inside a playlist you can only remove a song from that playlist, not delete its file.
+- A dedicated `files/music/` folder holds everything you upload or import. It is deleted when the app is uninstalled, so first open **Settings → Upload & backup (Web)** and download a ZIP backup from your computer's browser.
 
-## 添加音乐
+Full feature checklist and device limits: [reference features](doc/reference-features.md) (in Chinese).
 
-可以通过以下三种方式将音乐添加到 App 音乐目录：
+## Adding music
 
-1. **首页 → 最近添加 → 添加按钮（⊕）**：点击“最近添加”右侧的按钮，在文件选择器中选择手机上的音乐，支持多选导入。
-2. **上传音乐（Web）**：手机和电脑连接同一 Wi-Fi，在 App 中开启网页上传，用电脑浏览器打开手机显示的地址，拖入或选择音乐文件。详细步骤见下方“网页上传”。
-3. **音乐库 → 文件夹 → 相应文件夹 → 复制到 App 音乐文件夹**：进入存有音乐的文件夹，点击“复制到 App 音乐文件夹”，勾选歌曲并确认复制。重复文件会跳过，原文件保留。
+There are three ways to add music to the App Music folder:
 
-添加完成后，可在“音乐库 → 歌曲”或“音乐库 → 文件夹 → App 音乐”查看。搜索和播放列表使用 App 音乐目录中的歌曲。
+1. **Home → Recently added → Import button (⊕)**: tap the button next to "Recently added" and pick songs on your phone in the file picker. Multiple selection is supported.
+2. **Web upload**: connect your phone and computer to the same Wi-Fi, turn on web upload in the app, open the address shown on the phone in your computer's browser, then drag in or choose music files. See [Web upload](#web-upload) below.
+3. **Library → Folders → a folder → Copy to App Music**: open a folder that contains music, tap "Copy to App Music", tick the songs and confirm. Duplicates are skipped and the original files are kept.
 
-## 构建与安装
+Added songs appear under **Library → Songs** or **Library → Folders → App Music**. Search and playlists use the songs in the App Music folder.
 
-JDK 17、Android SDK 36、Gradle 8.13、AGP 8.11.1。最低 Android 8.0（API 26），compile/target SDK 36（Android 16），应用版本 0.1（versionCode 39）。
+## Build and install
+
+JDK 17, Android SDK 36, Gradle 8.13, AGP 8.11.1. Minimum Android 8.0 (API 26), compile/target SDK 36 (Android 16), app version 0.1 (versionCode 39).
 
 ```sh
 ./gradlew assembleDebug lintDebug
 adb install -r app/build/outputs/apk/debug/Local-Music.apk
 ```
 
-首次构建需要联网下载依赖。将 `JAVA_HOME` 指向 JDK 17；在 `local.properties` 配置本机 Android SDK 路径。该文件不应提交。
+The first build needs an internet connection to download dependencies. Point `JAVA_HOME` at JDK 17 and set your Android SDK path in `local.properties`; don't commit that file.
 
-覆盖安装同签名 APK 可保留 App 内音乐，不要先卸载旧版本。
+Installing a new APK signed with the same key over the old one keeps the music inside the app. Don't uninstall the old version first.
 
-### 在手机上安装 APK
+### Installing the APK on your phone
 
-Local Music 不通过应用商店分发，需要手动安装 `Local-Music.apk`：
+Local Music isn't distributed through an app store, so you install `Local-Music.apk` yourself:
 
-1. 把 `Local-Music.apk` 发送到手机（数据线拷贝、聊天软件、网盘等）。
-2. 在手机的“文件”App 中点开该 APK。
-3. 首次安装时系统会提示“出于安全考虑，已禁止安装此来源的应用”，点“设置”，打开“允许来自此来源的应用”，返回后继续安装。
-4. 安装完成后，可回到“设置 → 应用 → 特殊应用权限 → 安装未知应用”关闭刚才的授权。
+1. Copy `Local-Music.apk` to your phone (USB cable, a messaging app, cloud storage and so on).
+2. Open the APK from your phone's Files app.
+3. The first time, Android says it can't install apps from this source for your security. Tap **Settings**, turn on **Allow from this source**, then go back and continue the installation.
+4. When it's installed, you can turn that permission off again under **Settings → Apps → Special app access → Install unknown apps**.
 
-部分机型（如小米、华为）安装时还会进行安全扫描或要求登录账号，按提示继续即可。
+Some phones (such as Xiaomi or Huawei) also run a security scan or ask you to sign in before installing; follow the prompts to continue.
 
-## 网页上传
+## Web upload
 
-1. 手机与电脑连接同一可信 Wi-Fi（不能有客户端隔离）。
-2. 从首页“上传音乐 (Web)”快捷入口或“设置 → 上传与备份（Web）”进入，开启网页上传。
-3. 电脑浏览器打开完整地址，例如 `http://192.168.1.100:8080/5832`。
-4. 拖入或选择音乐。保存成功后在“音乐库 → 文件夹 → App 音乐”查看。
+1. Connect your phone and computer to the same trusted Wi-Fi network (client isolation must be off).
+2. Open the **Web upload** shortcut on the home screen or **Settings → Upload & backup (Web)**, and turn on web upload.
+3. Open the full address in your computer's browser, for example `http://192.168.1.100:8080/5832`.
+4. Drag in or choose music. Saved songs appear under **Library → Folders → App Music**.
 
-每次开启使用 SecureRandom 生成 1000–9999 的随机连接码。接收使用局域网 HTTP 8080，上传需保持 App 前台；离开或停止接收会关闭服务。单曲上限 300 MB。支持扩展名 MP3/FLAC/WAV/M4A/AAC/OGG/OPUS，实际解码能力依设备而定。
+Each time you turn it on, a random 1000–9999 connection code is generated with SecureRandom. Uploads use plain HTTP on port 8080 over your local network, and the app must stay in the foreground; leaving the app or stopping the receiver shuts the server down. Each song can be up to 300 MB. Supported extensions are MP3, FLAC, WAV, M4A, AAC, OGG and OPUS; what actually plays depends on the device's decoders.
 
-上传会先校验音频再保存，含请求大小/并发限制、来源检查与临时文件清理。网页不请求外部服务。
+Uploads are checked as valid audio before they're saved, with request size and concurrency limits, origin checks and temporary-file cleanup. The web page doesn't contact any outside service.
 
-## 验证
+## Verification
 
-见 `doc/verification.md`。HTTP 冒烟脚本为 `scripts/smoke_upload.py`；Android UI 辅助脚本为 `scripts/ui_smoke.py`（修改 ADB 路径与模拟器序列号后使用）。
+See `doc/verification.md` (in Chinese). The HTTP smoke test is `scripts/smoke_upload.py`; the Android UI helper is `scripts/ui_smoke.py` (edit the ADB path and emulator serial before using it).
 
-通知栏音乐卡片使用静态火焰封面，并提供“× 关闭”按钮：停止播放、释放播放服务并移除通知。App 内通过底部导航进入正在播放页面。
+The music notification uses a static flame cover and has a **× Close** button that stops playback, releases the playback service and removes the notification. Inside the app, open the Now playing screen from the bottom navigation.
 
-默认主题为“青绿渐变”；已手动保存的主题选择会继续保留。
+The default theme is **Teal gradient**; a theme you've already chosen is kept.
 
-节奏波形：在正在播放页点击“启用节奏波形”，按说明授予 Android 要求的录音权限。仅分析本 App 播放音轨，不读取麦克风、不保存或上传音频；未授权或设备不支持时保持静态波形并提示。
+Audio waveform: on the Now playing screen tap **Enable audio waveform** and grant the record-audio permission Android requires. Only this app's playback is analyzed; the microphone isn't used, and no audio is saved or uploaded. Without permission, or on devices that don't support it, a static waveform is shown with a note.
 
-歌曲信息编辑：音乐库中点击歌曲右侧 ⋮ → 歌曲信息，可修改名称、歌手、专辑，从系统文件选择器选择图片作为封面，或恢复原始封面；保存后同步音乐库及 App 播放器，歌曲名称同步通知栏。自选封面随 ZIP 备份导出和恢复，原音频不改写，通知栏保留火焰主题封面。
+Editing song info: in the library, tap ⋮ next to a song → **Song information** to change the title, artist and album, pick an image from the system file picker as the cover, or restore the original cover. Saving updates the library and player, and the title also updates in the notification. Custom covers are included in ZIP backups and restores. The audio file itself is never rewritten, and the notification keeps the flame cover.
 
-网页上传默认使用局域网单词地址 `http://localmusic.local:8080/四位数字`。域名公告完成后自动显示；同网重名时以 App 显示的域名为准。电脑与手机需在同一 Wi-Fi；若网络或浏览器不能解析 `.local`，可使用页面直接显示的备用 IP 地址。关闭接收或 App 进入后台会停止 HTTP 接收和域名广播。
+Web upload uses the local address `http://localmusic.local:8080/<four-digit code>` by default. It appears once the name has been announced on the network; if another device on the network already uses that name, use the address the app shows. Your computer and phone must be on the same Wi-Fi. If your network or browser can't resolve `.local` names, use the backup IP address shown on the page. Stopping the receiver or sending the app to the background stops both the HTTP receiver and the name announcement.
 
-网页歌曲管理：上传页下方列出 App 音乐文件夹中的歌曲，可搜索并编辑名称、歌手、专辑，选择 JPG/PNG/WebP 封面（最大 4 MB），或恢复原始封面。点击保存后同步手机；取消和保存失败不会丢失已保存的数据。所有接口沿用四位 token 与同源校验，修改不改写音频文件。
+Managing songs on the web: below the upload area, the page lists the songs in the App Music folder. You can search them, edit the title, artist and album, choose a JPG/PNG/WebP cover (up to 4 MB) or restore the original cover. Saving syncs to the phone; cancelling or a failed save never loses data that was already saved. Every endpoint uses the same four-digit token and same-origin checks, and edits never rewrite audio files.
 
-网页分为两个标签页：“上传”（默认）和“手机里的音乐”。切换不取消正在进行的上传；音乐标签内保留搜索、刷新和信息/封面编辑。
+The web page has two tabs: **Upload** (the default) and **Music on your phone**. Switching tabs doesn't cancel an upload in progress; the music tab keeps search, refresh and info/cover editing.
 
-App 音乐文件夹及网页音乐列表按界面显示的歌曲名称 A–Z 排序，忽略大小写和重音差异；编辑名称后重新排序，旧版数字文件名不影响顺序。
+The App Music folder and the web music list are sorted A–Z by the displayed song title, ignoring case and accents. Songs are re-sorted after you rename them, and numeric file names from older versions don't affect the order.
 
-音乐库的“歌曲”标签只显示 App 音乐文件夹中的歌曲，按显示歌名排序；数量和点击歌曲建立的播放队列均使用此范围。文件夹标签仍可浏览手机其他文件夹并复制音乐。
+The library's **Songs** tab only shows songs in the App Music folder, sorted by displayed title; the song count and the queue created when you tap a song use the same set. The **Folders** tab still lets you browse other folders on the phone and copy music.
 
-音乐库的“歌手”和“专辑”也只对 App 音乐文件夹中的歌曲分组，数量、分组详情及播放全部均使用相同范围。
+The library's **Artists** and **Albums** tabs also group only the songs in the App Music folder, and their counts, details and "play all" use the same set.
 
-首页“我的音乐”随机展示 App 音乐中有真实封面的歌曲，每 4 秒淡入切换，点击播放对应歌曲；离开首页或后台时停止轮换。
+On the home screen, the featured song carousel shows songs from App Music that have real cover art, fading to the next one every 4 seconds; tap to play that song. The carousel stops when you leave the home screen or the app goes to the background.
 
-## 界面语言
+## Interface language
 
-默认英语。在 Settings → Language 中选择 English、Français 或简体中文。选择自动保存，上传网页跟随 App 语言（刷新网页生效）。歌曲名称、歌词、自建歌单内容和已有设置保持不变。
+English by default. Choose English, Français or 简体中文 in **Settings → Language**. Your choice is saved automatically, and the upload web page follows the app's language (refresh the page to apply it). Song titles, lyrics, your own playlists and existing settings stay as they are.
 
-界面翻译集中在 `app/src/main/assets/translations.json`。修改翻译或上传页后运行 `python3 scripts/build_translations.py` 生成英语/法语网页。
+UI translations live in `app/src/main/assets/translations.json`. After changing translations or the upload page, run `python3 scripts/build_translations.py` to generate the English and French web pages.
 
-导入带时间戳的 LRC 歌词后，播放页显示多行歌词、突出当前句并自动居中滚动；暂停与拖动进度同步。TXT 歌词支持手动滚动。
+After you import time-stamped LRC lyrics, the player shows several lines, highlights the current line and keeps it centered as it scrolls; pausing and seeking stay in sync. TXT lyrics can be scrolled by hand.
 
-歌词区域使用无边框透明背景，当前句使用 23sp 实际字号并高亮，按可用宽度居中换行，其余句子以 17sp 淡化显示；切句后恢复原字号。
+The lyrics area has no border or background. The current line is shown at an actual 23sp and highlighted, centered and wrapped to the available width; other lines are dimmed at 17sp and return to that size when the line changes.
 
-界面容器采用无描边的圆角渐变卡片和轻阴影，覆盖设置、分组列表、均衡器、上传和歌曲编辑；歌词保持透明无框。
+Containers across the interface (settings, grouped lists, the equalizer, upload and song editing) are flat solid surfaces with a hairline edge and small corners, with no gradient or shadow. Cover art, whether a real cover or the song's generated cut-paper picture, is mounted in a mat with a thin frame like a print on a gallery wall. Lyrics stay transparent and borderless.
 
-播放列表页支持长按条目后上下拖动排序（含“我喜欢”），松手自动保存，重启及重命名后保留位置；拖至列表边缘自动滚动。也可通过条目右侧 ⋮ 菜单上移或下移。
+On the Playlists screen, long-press an item and drag it up or down to reorder (Favorites included). The order is saved when you let go and survives restarts and renames; dragging to the edge of the list scrolls it automatically. You can also use **Move up** or **Move down** from the ⋮ menu next to an item.
 
-歌单详情及“我喜欢”里的歌曲也可长按拖动排序，松手保存；重新打开或重启后保留，播放全部按此顺序建立队列（顺序播放模式）。添加歌曲时保留已有顺序，新选歌曲追加到末尾。
+Songs in a playlist and in Favorites can also be long-pressed and dragged to reorder, saved when you let go. The order is kept after reopening or restarting, and "play all" builds the queue in that order (in play-in-order mode). Adding songs keeps the existing order and appends new picks to the end.
 
-“正在播放”页面在前台时保持屏幕常亮（暂停时也保留），离开页面或切到后台恢复系统熄屏规则；网页上传接收期间继续保持常亮。
+While the Now playing screen is in the foreground, the screen stays on (also while paused). Leaving the screen or sending the app to the background restores the system's normal screen timeout. The screen also stays on while web upload is receiving.
 
-首页“我的音乐”卡片图片内底部居中显示五点指示器（无背景框），可左右滑动或点击圆点切换；手动操作后重新计时，4 秒自动切换。优先展示真实封面，无封面时使用默认插画，候选歌曲不足五首时循环展示。
+The home screen's featured song hangs as a framed picture with a wall label beside it: title, artist, album, duration and **Play**. Five short dashes under the label mark the current piece in the accent color. Swipe left or right or tap a dash to switch; after a manual change the 4-second timer restarts. Real cover art is preferred, the song's generated picture is used when there's none, and if there are fewer than five candidate songs they repeat.
 
-再次打开 App 时，“正在播放”会显示上次选择播放的歌曲并恢复播放队列；不会自动开始播放，点击播放后从该歌曲开头播放。
+When you open the app again, Now playing shows the song you last chose and restores the queue. Playback doesn't start by itself; tapping play starts that song from the beginning.
 
-## 网页备份与恢复
+## Web backup and restore
 
-手机点击“设置 → 上传与备份（Web）”（首次启动也可点“已有数据恢复”），保持 App 前台，在同一 Wi-Fi 的电脑上打开显示的地址，进入“备份与恢复”标签页。
+On your phone tap **Settings → Upload & backup (Web)** (or **Restore a backup** on first launch), keep the app in the foreground, open the address shown on a computer on the same Wi-Fi, and go to the **Backup and restore** tab.
 
-- 下载备份 ZIP：将 App 音乐、封面、歌词、歌单、收藏和设置流式下载到电脑。手机不生成完整 ZIP；请在浏览器下载列表确认完成。
-- 从电脑恢复：选择原版 Local Music ZIP，确认后流式上传、解压并校验。手机不保存上传的 ZIP，仅暂存新增文件及正在校验的一个已有文件；全部校验通过后移动到正式目录。已有同名文件保留，备份里的设置和歌单覆盖对应数据。
-- 恢复仍需足够空间容纳新增音乐及单文件校验缓存（另预留 10 MB）。不再限制备份总量为 2 GB；当前保护上限为 1 TB / 100,000 个条目，单曲 300 MB、单封面 4 MB、设置 64 MB。
-- 操作期间保持 App 前台和 Wi-Fi 连接；备份或恢复期间其他网页写入会返回忙碌提示。断线或校验失败会清理暂存文件，电脑上的原备份不受影响。
+- Download a backup ZIP: streams App Music, covers, lyrics, playlists, favorites and settings to your computer. The phone never builds the whole ZIP; check your browser's download list to confirm it finished.
+- Restore from your computer: choose a Local Music backup ZIP and confirm; it's streamed up, unpacked and checked. The phone doesn't keep the uploaded ZIP and only stages new files plus the one existing file being checked; everything moves into place only after all checks pass. Existing files with the same name are kept, and settings and playlists from the backup replace the current ones.
+- Restoring needs enough free space for the new music plus a single-file check buffer (with 10 MB extra reserved). Backups are no longer limited to 2 GB; the current safety limits are 1 TB / 100,000 entries, 300 MB per song, 4 MB per cover and 64 MB for settings.
+- Keep the app in the foreground and on Wi-Fi throughout. While a backup or restore is running, other writes from the web page get a "busy" response. If the connection drops or a check fails, staged files are cleaned up and the original backup on your computer is untouched.
 
-浅色模式：在“设置 → 主题”选择“Light”，采用浅色背景、深色文字；歌曲编辑页、底部弹窗及系统栏同步切换。主题选择会保存。
+Light mode: choose **Light** in **Settings → Theme** for a light background with dark text; the song editor, bottom sheets and system bars switch too. Your theme choice is saved.
