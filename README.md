@@ -20,6 +20,17 @@ A native Android player for the music on your phone. No account, no cloud.
 
 Full feature checklist and device limits: [reference features](doc/reference-features.md) (in Chinese).
 
+## Installing the APK on your phone
+
+Local Music isn't distributed through an app store, so you install `Local-Music.apk` yourself. Download the latest `Local-Music.apk` from [Releases](https://github.com/xyufr/player-android/releases), or build it from source (see [Build and install](#build-and-install)).
+
+1. Copy `Local-Music.apk` to your phone (USB cable, a messaging app, cloud storage and so on).
+2. Open the APK from your phone's Files app.
+3. The first time, Android says it can't install apps from this source for your security. Tap **Settings**, turn on **Allow from this source**, then go back and continue the installation.
+4. When it's installed, you can turn that permission off again under **Settings → Apps → Special app access → Install unknown apps**.
+
+Some phones (such as Xiaomi or Huawei) also run a security scan or ask you to sign in before installing; follow the prompts to continue.
+
 ## Adding music
 
 There are three ways to add music to the App Music folder:
@@ -42,17 +53,6 @@ adb install -r app/build/outputs/apk/debug/Local-Music.apk
 The first build needs an internet connection to download dependencies. Point `JAVA_HOME` at JDK 17 and set your Android SDK path in `local.properties`; don't commit that file.
 
 Installing a new APK signed with the same key over the old one keeps the music inside the app. Don't uninstall the old version first.
-
-### Installing the APK on your phone
-
-Local Music isn't distributed through an app store, so you install `Local-Music.apk` yourself:
-
-1. Copy `Local-Music.apk` to your phone (USB cable, a messaging app, cloud storage and so on).
-2. Open the APK from your phone's Files app.
-3. The first time, Android says it can't install apps from this source for your security. Tap **Settings**, turn on **Allow from this source**, then go back and continue the installation.
-4. When it's installed, you can turn that permission off again under **Settings → Apps → Special app access → Install unknown apps**.
-
-Some phones (such as Xiaomi or Huawei) also run a security scan or ask you to sign in before installing; follow the prompts to continue.
 
 ## Web upload
 
